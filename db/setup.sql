@@ -210,7 +210,7 @@ end $$;
 
 -- ---------- seed: first café ----------
 insert into public.tenants (name, slug, theme, ordering_enabled, address)
-values ('smile', 'smile', 'caramel', true, 'القاهرة الجديدة')
+values ('كافيه تجريبي', 'demo', 'caramel', true, 'القاهرة الجديدة')
 on conflict (slug) do nothing;
 
 insert into public.categories (tenant_id, name, icon, sort)
@@ -223,7 +223,7 @@ join (values
   ('حلويات', 'cake', 4),
   ('ساندوتشات', 'sand', 5)
 ) as v(name, icon, sort) on true
-where t.slug = 'smile'
+where t.slug = 'demo'
   and not exists (select 1 from public.categories c where c.tenant_id = t.id);
 
 insert into public.items (tenant_id, category_id, name, description, price, badge, featured, sort)
@@ -246,7 +246,7 @@ join (values
   ('ساندوتشات', 'توست جبنة', 'جبنة مشوية', 40, null, false, 14)
 ) as v(cat, name, descr, price, badge, featured, sort) on true
 join public.categories c on c.tenant_id = t.id and c.name = v.cat
-where t.slug = 'smile'
+where t.slug = 'demo'
   and not exists (select 1 from public.items i where i.tenant_id = t.id);
 
 -- ---------- storage for menu images ----------

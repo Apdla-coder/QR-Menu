@@ -25,7 +25,7 @@
   }
   const money = function (v) { return (Math.round(Number(v) * 100) / 100) + ' ج.م'; };
 
-  function cartKey() { return 'smile_cart_' + (S.tenant ? S.tenant.id : 'x'); }
+  function cartKey() { return 'tably_cart_' + (S.tenant ? S.tenant.id : 'x'); }
   function loadCart() {
     try { S.cart = JSON.parse(localStorage.getItem(cartKey()) || '{}'); } catch (e) { S.cart = {}; }
   }

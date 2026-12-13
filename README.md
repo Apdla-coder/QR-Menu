@@ -1,8 +1,10 @@
-# Menuly
+# Tably
 
-منيو إلكتروني بكيو ار، منصة واحدة لكذا كافيه. (اسم مؤقت — الريبو اسمه `smile-menu`.)
+منيو إلكتروني بكيو ار، منصة واحدة لكذا كافيه.
 
 كل كافيه له صفحة منيو خاصة، وأصنافه وصوره وسمته. الكيو ار بيفتح منيو الكافيه ده بس، وكل ترابيزة ليها لينك لوحدها.
+
+الموقع: https://apdla-coder.github.io/QR-Menu/
 
 ## الصفحات
 
@@ -19,28 +21,26 @@
 ### ١. سوباباز
 
 1. افتح المشروع `xdiwdfbzcjnzgiafgweb`.
-2. SQL Editor ← New query ← الصق كل محتوى [`db/setup.sql`](db/setup.sql) ← Run.
+2. SQL Editor ← New query ← الصق كل محتوى `db/setup.sql` ← Run.
 3. Authentication ← Sign In / Providers ← Email ← اقفل **Confirm email** ← Save.
 
-الملف بيعمل: الجداول (tenants, profiles, categories, items, tables)، الـ RLS، دوال السوبر أدمن، bucket الصور، وكافيه البداية.
+الملف بيعمل: الجداول (tenants, profiles, categories, items, tables)، الـ RLS، دوال السوبر أدمن، bucket الصور، وكافيه تجريبي اسمه `demo` بـ ١٤ صنف كعينة.
 
 ### ٢. GitHub Pages
 
 Settings ← Pages ← Source: **Deploy from a branch** ← Branch: **main** / **(root)** ← Save.
 
-الموقع بيبقى على `https://<username>.github.io/smile-menu/`.
-
 ### ٣. أول حساب
 
 افتح `admin.html` ← "أول مرة؟ اعمل حساب" ← إيميل وباسورد.
 
-أول حساب في المنصة بيبقى **سوبر أدمن** ومربوط بكافيه `smile`.
+أول حساب في المنصة بيبقى **سوبر أدمن** ومربوط بالكافيه التجريبي `demo`.
 
 ### ٤. الاستخدام
 
 - `super.html`: إضافة كافيهات، إيقاف/تشغيل، حذف، طباعة الكيو ار، وعمل حساب لصاحب الكافيه.
 - `admin.html`: الأصناف، الأقسام، السمة (٨ سمات + لون مخصص)، الطلب (متاح / تصفح بس)، اللوجو، بيانات التواصل.
-- `menu.html?c=smile`: منيو العميل.
+- `menu.html?c=demo`: منيو العميل للكافيه التجريبي.
 
 ## ملاحظات
 
@@ -52,4 +52,4 @@ Settings ← Pages ← Source: **Deploy from a branch** ← Branch: **main** / *
 
 ## English
 
-Menuly — multi-tenant QR menu platform: one static site, many cafés. Public menu per café by slug, an owner dashboard, and a super-admin dashboard with QR generation. Static HTML/CSS/JS, Supabase for data, auth, and image storage. See `db/setup.sql` for schema, RLS policies, and functions.
+Tably — multi-tenant QR menu platform: one static site, many cafés. Public menu per café by slug, an owner dashboard, and a super-admin dashboard with QR generation. Static HTML/CSS/JS, Supabase for data, auth, and image storage. See `db/setup.sql` for schema, RLS policies, and functions. Demo café slug: `demo`.

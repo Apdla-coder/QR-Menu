@@ -178,12 +178,12 @@
     f1.appendChild(nIn); w.appendChild(f1);
 
     const f2 = el('div', 'field'); f2.appendChild(el('label', '', 'اللينك (حروف إنجليزي وأرقام)'));
-    const sIn = el('input'); sIn.value = d.slug; sIn.placeholder = 'smile';
+    const sIn = el('input'); sIn.value = d.slug; sIn.placeholder = 'demo';
     sIn.dir = 'ltr';
     sIn.oninput = function () { d.slug = sIn.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); sIn.value = d.slug; };
     f2.appendChild(sIn); w.appendChild(f2);
     if (isNew) {
-      const h = el('p', '', 'اللينك بيبقى menu.html?c=smile - والكيو ار بيتولد منه.');
+      const h = el('p', '', 'اللينك بيبقى menu.html?c=demo - والكيو ار بيتولد منه.');
       h.style.cssText = 'color:var(--muted);font-size:12px;margin:-4px 0 8px';
       w.appendChild(h);
     }

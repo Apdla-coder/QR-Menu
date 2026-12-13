@@ -2,7 +2,7 @@
 (function () {
   const U = CFG.url.replace(/\/$/, '');
   const K = CFG.key;
-  const SKEY = 'smile_sess';
+  const SKEY = 'tably_sess';
 
   const store = {
     get() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } },
