@@ -75,7 +75,7 @@
     S.authMode = S.authMode === 'login' ? 'signup' : 'login';
     const up = S.authMode === 'signup';
     $('authTitle').textContent = up ? 'حساب جديد' : 'دخول صاحب الكافيه';
-    $('authSub').textContent = up ? 'أول حساب في المنصة بيبقى سوبر أدمن.' : 'اكتب الإيميل والباسورد بتوعك.';
+    $('authSub').textContent = up ? 'الحساب الجديد بيتعمل عادي، وبعدها السوبر أدمن بيربطه بكافيه.' : 'اكتب الإيميل والباسورد بتوعك.';
     $('doLogin').textContent = up ? 'اعمل الحساب' : 'دخول';
     $('toggleMode').textContent = up ? 'عندي حساب بالفعل' : 'أول مرة؟ اعمل حساب';
     authMsg('');

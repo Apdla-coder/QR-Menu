@@ -78,15 +78,9 @@ $$;
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
-declare
-  n int;
-  t uuid;
 begin
-  select count(*) into n from public.profiles;
-  select id into t from public.tenants order by created_at limit 1;
   insert into public.profiles (id, email, role, tenant_id)
-  values (new.id, new.email, case when n = 0 then 'super' else 'owner' end,
-          case when n = 0 then t else null end)
+  values (new.id, new.email, 'owner', null)
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -103,7 +97,8 @@ alter table public.items enable row level security;
 alter table public.tables enable row level security;
 
 drop policy if exists tenants_public_read on public.tenants;
-create policy tenants_public_read on public.tenants for select using (true);
+create policy tenants_public_read on public.tenants for select
+  using (status = 'active' or id = public.my_tenant_id() or public.is_super());
 
 drop policy if exists tenants_owner_update on public.tenants;
 create policy tenants_owner_update on public.tenants for update to authenticated
@@ -377,3 +372,19 @@ begin
    where id = uid;
   return uid;
 end $$;
+
+-- ---------- hardening: no automatic super admin, no client writes to profiles ----------
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
+
+revoke execute on function public.admin_create_tenant(text, text, text, text, text) from anon, public;
+revoke execute on function public.admin_set_status(uuid, text) from anon, public;
+revoke execute on function public.admin_delete_tenant(uuid) from anon, public;
+revoke execute on function public.admin_create_owner(uuid, text, text) from anon, public;
+revoke execute on function public.admin_link_owner(uuid, text) from anon, public;
+
+grant execute on function public.admin_create_tenant(text, text, text, text, text) to authenticated;
+grant execute on function public.admin_set_status(uuid, text) to authenticated;
+grant execute on function public.admin_delete_tenant(uuid) to authenticated;
+grant execute on function public.admin_create_owner(uuid, text, text) to authenticated;
+grant execute on function public.admin_link_owner(uuid, text) to authenticated;
