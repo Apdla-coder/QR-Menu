@@ -158,8 +158,37 @@
       f.appendChild(ta);
       wrap.appendChild(f);
 
+      const mode = S.tenant.ordering_enabled === false ? 'off' : (S.tenant.order_mode || 'inapp');
+      const getNote = function () { return (($('cartNote') && $('cartNote').value) || '').trim(); };
       const wa = (S.tenant.whatsapp || '').replace(/[^\d]/g, '');
-      if (wa) {
+
+      if (mode === 'inapp') {
+        const send = el('button', 'btn accent');
+        send.style.width = '100%'; send.style.marginTop = '6px';
+        send.textContent = 'تأكيد الطلب · ' + money(cartTotal());
+        const errBox = el('p', '');
+        errBox.style.cssText = 'color:var(--red);font-size:12.5px;margin:8px 0 0;text-align:center';
+        send.onclick = async function () {
+          send.disabled = true;
+          send.textContent = 'بيبعت...';
+          errBox.textContent = '';
+          try {
+            const payload = Object.keys(S.cart).map(function (id) { return { id: id, qty: S.cart[id] }; });
+            const r = await API.rpc('place_order', {
+              p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null
+            });
+            S.cart = {}; saveCart(); renderBar();
+            orderDone(r);
+          } catch (e) {
+            send.disabled = false;
+            send.textContent = 'تأكيد الطلب · ' + money(cartTotal());
+            errBox.textContent = 'الطلب مش اتبعت. جرّب تاني، أو كلم الكافيه.';
+            console.error(e);
+          }
+        };
+        wrap.appendChild(send);
+        wrap.appendChild(errBox);
+      } else if (wa) {
         const send = el('button', 'btn accent');
         send.style.width = '100%'; send.style.marginTop = '6px';
         send.innerHTML = ICO.wa + '<span>أرسل الطلب على واتساب</span>';
@@ -185,6 +214,38 @@
         wrap.appendChild(call);
       }
     }
+    openSheet(wrap);
+  }
+
+  /* ---------- order confirmation ---------- */
+  function orderDone(r) {
+    const wrap = el('div', '');
+    wrap.appendChild(sheetHead('تم'));
+    const box = el('div', '');
+    box.style.cssText = 'text-align:center;padding:6px 0 4px';
+    const tick = el('div', '');
+    tick.style.cssText = 'width:64px;height:64px;border-radius:50%;background:var(--accent);margin:0 auto 14px;display:flex;align-items:center;justify-content:center';
+    tick.innerHTML = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#2b1a2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    box.appendChild(tick);
+    const t = el('h2', '', 'طلبك وصل للكافيه');
+    t.style.cssText = 'font-size:19px;margin:0 0 6px';
+    box.appendChild(t);
+    const num = r && r.number ? '#' + r.number : '';
+    const line = el('p', '', 'رقم الطلب ' + num + ' · ' + money(r && r.total ? r.total : cartTotal()));
+    line.style.cssText = 'color:var(--muted);font-size:14px;margin:0 0 4px';
+    box.appendChild(line);
+    const tb = (r && r.table) || tableCode;
+    if (tb) {
+      const l2 = el('p', '', 'ترابيزة ' + tb);
+      l2.style.cssText = 'color:var(--muted);font-size:13px;margin:0 0 10px';
+      box.appendChild(l2);
+    }
+    wrap.appendChild(box);
+    const ok = el('button', 'btn accent');
+    ok.style.cssText = 'width:100%;margin-top:6px';
+    ok.textContent = 'تمام';
+    ok.onclick = function () { closeSheet(); };
+    wrap.appendChild(ok);
     openSheet(wrap);
   }
 

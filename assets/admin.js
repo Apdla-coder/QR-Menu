@@ -1,7 +1,8 @@
 /* café owner dashboard */
 (function () {
   const $ = function (id) { return document.getElementById(id); };
-  const S = { profile: null, tenant: null, cats: [], items: [], tables: [], view: 'items', q: '', draft: null, authMode: 'login' };
+  const S = { profile: null, tenant: null, cats: [], items: [], tables: [], orders: [], view: 'items', q: '', draft: null, authMode: 'login', oFilter: 'open', repDays: 1 };
+  let ordersTimer = null;
 
   const ICO = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -168,6 +169,225 @@
     S.items = (items || []).slice().sort(bySort);
     S.tables = tables || [];
     renderStats();
+    loadOrders();
+  }
+
+  /* orders + reports */
+  const STATUS = { new: 'جديد', preparing: 'بيتحضّر', ready: 'جاهز', done: 'اتسلّم', canceled: 'ملغي' };
+  const OPEN = { new: 1, preparing: 1, ready: 1 };
+
+  async function loadOrders() {
+    try {
+      S.orders = await API.select('orders', {
+        select: 'id,number,table_code,status,total,note,created_at,order_items(name,qty,price)',
+        tenant_id: 'eq.' + S.tenant.id,
+        order: 'created_at.desc',
+        limit: '80'
+      }) || [];
+    } catch (e) { S.orders = S.orders || []; }
+    paintOrderBadge();
+    if (S.view === 'orders') renderOrders();
+  }
+
+  function paintOrderBadge() {
+    const tab = document.querySelector('#tabs button[data-v=orders]');
+    if (!tab) return;
+    const n = (S.orders || []).filter(function (o) { return o.status === 'new'; }).length;
+    tab.textContent = 'الطلبات' + (n ? ' · ' + n : '');
+  }
+
+  function ago(iso) {
+    const d = new Date(iso), now = new Date();
+    const m = Math.round((now - d) / 60000);
+    if (m < 1) return 'دلوقتي';
+    if (m < 60) return 'من ' + m + ' دقيقة';
+    const h = Math.round(m / 60);
+    if (h < 24) return 'من ' + h + ' ساعة';
+    return 'من ' + Math.round(h / 24) + ' يوم';
+  }
+
+  function renderOrders() {
+    const view = $('view');
+    view.innerHTML = '';
+    if (ordersTimer) { clearInterval(ordersTimer); ordersTimer = null; }
+
+    const seg = el('div', 'seg');
+    [['open', 'الشغال'], ['new', 'جديد'], ['preparing', 'بيتحضّر'], ['ready', 'جاهز'], ['done', 'اتسلّم'], ['all', 'الكل']]
+      .forEach(function (p) {
+        const b = el('button', S.oFilter === p[0] ? 'on' : '', p[1]);
+        b.onclick = function () { S.oFilter = p[0]; renderOrders(); };
+        seg.appendChild(b);
+      });
+    view.appendChild(seg);
+
+    const list = (S.orders || []).filter(function (o) {
+      if (S.oFilter === 'all') return true;
+      if (S.oFilter === 'open') return OPEN[o.status];
+      return o.status === S.oFilter;
+    });
+
+    if (!list.length) {
+      const p = el('p', '', S.oFilter === 'open' ? 'مفيش طلبات شغالة دلوقتي.' : 'مفيش طلبات في الحالة دي.');
+      p.style.cssText = 'color:var(--muted);text-align:center;padding:26px 0';
+      view.appendChild(p);
+    }
+
+    list.forEach(function (o) {
+      const c = el('div', 'ocard');
+      const head = el('div', 'ohead');
+      head.appendChild(el('b', '', '#' + o.number));
+      head.appendChild(el('span', '', (o.table_code ? 'ترابيزة ' + o.table_code + ' · ' : '') + ago(o.created_at)));
+      head.appendChild(el('i', 'ostat ' + o.status, STATUS[o.status] || o.status));
+      c.appendChild(head);
+
+      const items = el('div', 'oitems');
+      (o.order_items || []).forEach(function (it) {
+        const r = el('div', 'oline');
+        r.appendChild(el('span', '', it.name + ' × ' + it.qty));
+        r.appendChild(el('b', '', money(it.price * it.qty)));
+        items.appendChild(r);
+      });
+      c.appendChild(items);
+
+      if (o.note) {
+        const n = el('p', 'onote', 'ملاحظة: ' + o.note);
+        c.appendChild(n);
+      }
+
+      const foot = el('div', 'ofoot');
+      foot.appendChild(el('b', 'price', money(o.total)));
+      const acts = el('div', 'oacts');
+      const setStatus = async function (st) {
+        try {
+          await API.update('orders', { id: 'eq.' + o.id }, { status: st, updated_at: new Date().toISOString() });
+          o.status = st; paintOrderBadge(); renderOrders();
+        } catch (e) { alert(e.message); }
+      };
+      if (o.status === 'new') {
+        const b1 = el('button', 'btn sm accent', 'ابدأ التحضير'); b1.onclick = function () { setStatus('preparing'); };
+        acts.appendChild(b1);
+      }
+      if (o.status === 'new' || o.status === 'preparing') {
+        const b2 = el('button', 'btn sm', 'جاهز'); b2.style.background = 'var(--sand)'; b2.onclick = function () { setStatus('ready'); };
+        acts.appendChild(b2);
+      }
+      if (o.status === 'ready') {
+        const b3 = el('button', 'btn sm accent', 'اتسلّم'); b3.onclick = function () { setStatus('done'); };
+        acts.appendChild(b3);
+      }
+      if (o.status === 'new' || o.status === 'preparing') {
+        const bx = el('button', 'mini danger'); bx.innerHTML = ICO.close;
+        bx.onclick = function () { if (confirm('تلغي الطلب #' + o.number + '؟')) setStatus('canceled'); };
+        acts.appendChild(bx);
+      }
+      foot.appendChild(acts);
+      c.appendChild(foot);
+      view.appendChild(c);
+    });
+
+    ordersTimer = setInterval(function () { loadOrders(); }, 20000);
+  }
+
+  async function renderReports() {
+    const view = $('view');
+    view.innerHTML = '';
+    const seg = el('div', 'seg');
+    [[1, 'اليوم'], [7, '٧ أيام'], [30, '٣٠ يوم']].forEach(function (p) {
+      const b = el('button', S.repDays === p[0] ? 'on' : '', p[1]);
+      b.onclick = function () { S.repDays = p[0]; renderReports(); };
+      seg.appendChild(b);
+    });
+    view.appendChild(seg);
+
+    const box = el('div');
+    box.innerHTML = '<p style="color:var(--muted);text-align:center;padding:24px 0">بيحسب...</p>';
+    view.appendChild(box);
+
+    const since = new Date(Date.now() - (S.repDays - 1) * 86400000);
+    since.setHours(0, 0, 0, 0);
+    let rows = [];
+    try {
+      rows = await API.select('orders', {
+        select: 'id,status,total,created_at,order_items(name,qty,price)',
+        tenant_id: 'eq.' + S.tenant.id,
+        created_at: 'gte.' + since.toISOString(),
+        order: 'created_at.desc',
+        limit: '1000'
+      }) || [];
+    } catch (e) { }
+
+    const live = rows.filter(function (o) { return o.status !== 'canceled'; });
+    const rev = live.reduce(function (a, o) { return a + Number(o.total); }, 0);
+    const avg = live.length ? rev / live.length : 0;
+    const m0 = function (v) { return Math.round(Number(v)) + ' ج.م'; };
+
+    box.innerHTML = '';
+    const stats = el('div', 'stats');
+    stats.style.margin = '14px 0 4px';
+    [[String(live.length), 'طلب'], [m0(rev), 'مبيعات'], [m0(avg), 'متوسط الطلب']].forEach(function (p) {
+      const c = el('div', 'stat');
+      c.appendChild(el('b', '', p[0]));
+      c.appendChild(el('span', '', p[1]));
+      stats.appendChild(c);
+    });
+    box.appendChild(stats);
+
+    const byItem = {};
+    live.forEach(function (o) {
+      (o.order_items || []).forEach(function (it) {
+        const k = it.name;
+        byItem[k] = byItem[k] || { qty: 0, rev: 0 };
+        byItem[k].qty += it.qty;
+        byItem[k].rev += Number(it.price) * it.qty;
+      });
+    });
+    const top = Object.keys(byItem).map(function (k) { return { name: k, qty: byItem[k].qty, rev: byItem[k].rev }; })
+      .sort(function (a, b) { return b.qty - a.qty; }).slice(0, 6);
+
+    box.appendChild(el('h2', '', 'الأكثر مبيعًا')).style.cssText = 'font-size:16px;margin:18px 0 10px';
+    if (!top.length) {
+      const p = el('p', '', 'مفيش مبيعات في الفترة دي.');
+      p.style.cssText = 'color:var(--muted);font-size:13px';
+      box.appendChild(p);
+    }
+    const max = top.length ? top[0].qty : 1;
+    top.forEach(function (t) {
+      const row = el('div', 'rrow');
+      const line = el('div', 'rline');
+      line.appendChild(el('span', '', t.name));
+      line.appendChild(el('b', '', t.qty + ' × · ' + money(t.rev)));
+      row.appendChild(line);
+      const bar = el('div', 'rbar');
+      const fill = el('i'); fill.style.width = Math.max(6, Math.round(t.qty / max * 100)) + '%';
+      bar.appendChild(fill); row.appendChild(bar);
+      box.appendChild(row);
+    });
+
+    if (S.repDays > 1) {
+      box.appendChild(el('h2', '', 'اليوم بيوم')).style.cssText = 'font-size:16px;margin:20px 0 10px';
+      const days = {};
+      for (let i = S.repDays - 1; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000);
+        days[d.toISOString().slice(0, 10)] = 0;
+      }
+      live.forEach(function (o) {
+        const k = new Date(o.created_at).toISOString().slice(0, 10);
+        if (k in days) days[k] += Number(o.total);
+      });
+      const keys = Object.keys(days);
+      const dmax = Math.max.apply(null, keys.map(function (k) { return days[k]; }).concat([1]));
+      const chart = el('div', 'chart');
+      keys.forEach(function (k) {
+        const col = el('div', 'ccol');
+        const b = el('i'); b.style.height = Math.max(3, Math.round(days[k] / dmax * 90)) + 'px';
+        col.appendChild(b);
+        const lb = el('span', '', k.slice(8) + '/' + k.slice(5, 7));
+        col.appendChild(lb);
+        col.title = days[k] + ' ج.م';
+        chart.appendChild(col);
+      });
+      box.appendChild(chart);
+    }
   }
 
   /* keep the table count in sync with the tables table (used by the QR printer) */
@@ -206,8 +426,11 @@
 
   function showView(v) {
     S.view = v;
+    if (ordersTimer) { clearInterval(ordersTimer); ordersTimer = null; }
     if (v === 'items') renderItems();
     if (v === 'cats') renderCats();
+    if (v === 'orders') renderOrders();
+    if (v === 'reports') renderReports();
     if (v === 'settings') renderSettings();
   }
 
@@ -524,7 +747,8 @@
       whatsapp: S.tenant.whatsapp || '',
       address: S.tenant.address || '',
       logo_url: S.tenant.logo_url || '',
-      tables: S.tables.length || 6
+      tables: S.tables.length || 6,
+      order_mode: S.tenant.order_mode || 'inapp'
     };
 
     view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:4px 0 10px';
@@ -566,20 +790,28 @@
     view.appendChild(cf);
 
     view.appendChild(el('h2', '', 'الطلب')).style.cssText = 'font-size:17px;margin:18px 0 10px';
+    const HINTS = {
+      inapp: 'العميل بيطلب من المنيو، والطلب بيوصل هنا في «الطلبات» على طول، ومش محتاج واتساب.',
+      whatsapp: 'العميل بيجهّز السلة وبعدها بتبعت رسالة واتساب للكافيه برقم الترابيزة.',
+      off: 'مفيش سلة ولا أزرار طلب في المنيو، بس الصور والأسعار وزرار الاتصال.'
+    };
     const seg = el('div', 'seg');
-    ['الطلب متاح', 'تصفح بس'].forEach(function (label, idx) {
-      const on = (idx === 0) === S.draft.ordering_enabled;
-      const b = el('button', on ? 'on' : '', label);
+    [['inapp', 'الطلب من المنيو'], ['whatsapp', 'واتساب'], ['off', 'تصفح بس']].forEach(function (m) {
+      const cur = S.draft.ordering_enabled === false ? 'off' : (S.draft.order_mode || 'inapp');
+      const b = el('button', cur === m[0] ? 'on' : '', m[1]);
       b.onclick = function () {
-        S.draft.ordering_enabled = idx === 0;
+        S.draft.order_mode = m[0] === 'off' ? 'inapp' : m[0];
+        S.draft.ordering_enabled = m[0] !== 'off';
         Array.prototype.forEach.call(seg.children, function (x) { x.classList.remove('on'); });
         b.classList.add('on');
+        hint.textContent = HINTS[m[0]];
       };
       seg.appendChild(b);
     });
     view.appendChild(seg);
-    const hint = el('p', '', 'لو «تصفح بس»: مفيش سلة ولا أزرار طلب في المنيو، بس الصور والأسعار وزرار الاتصال.');
-    hint.style.cssText = 'color:var(--muted);font-size:12.5px;margin:8px 2px 0';
+    const curMode = S.draft.ordering_enabled === false ? 'off' : (S.draft.order_mode || 'inapp');
+    const hint = el('p', '', HINTS[curMode]);
+    hint.style.cssText = 'color:var(--muted);font-size:12.5px;margin:8px 2px 0;line-height:1.7';
     view.appendChild(hint);
 
     view.appendChild(el('h2', '', 'بيانات الكافيه')).style.cssText = 'font-size:17px;margin:18px 0 10px';
@@ -658,6 +890,7 @@
         theme: S.draft.theme,
         brand_color: S.draft.brand_color || null,
         ordering_enabled: !!S.draft.ordering_enabled,
+        order_mode: S.draft.ordering_enabled === false ? (S.tenant.order_mode || 'inapp') : (S.draft.order_mode || 'inapp'),
         phone: S.draft.phone || null,
         whatsapp: S.draft.whatsapp || null,
         address: S.draft.address || null,
