@@ -56,7 +56,9 @@
     const m = (e && e.message) || '';
     if (/not allowed/i.test(m)) return 'حسابك مش مسجّل سوبر أدمن في قاعدة البيانات، فمش مسموح لك تعمل الحاجة دي. شغّل سطر إصلاح حساب السوبر، أو ادخل بحساب السوبر الصح.';
     if (/email already exists/i.test(m)) return 'الإيميل ده متسجل بالفعل. سيبه من غير باسورد واضغط حفظ تاني وهو هيتربط بالكافيه.';
-    if (/no account with this email/i.test(m)) return 'مفيش حساب بالإيميل ده. خليه يعمل حساب من صفحة الدخول الأول، وبعدها اربطه من هنا.';
+    if (/no account with this login|no account with this email/i.test(m)) return 'مفيش حساب بالرقم ده. خليه يعمل حساب من صفحة الدخول الأول، وبعدها اربطه من هنا.';
+    if (/account already exists|email already exists/i.test(m)) return 'فيه حساب بالرقم ده بالفعل. سيبه من غير باسورد واضغط حفظ تاني وهو هيتربط بالكافيه.';
+    if (/phone invalid/i.test(m)) return 'رقم الموبايل مش صح. اكتبه بالشكل 01012345678.';
     if (/password too short/i.test(m)) return 'الباسورد قصير، خليه ٦ حروف على الأقل.';
     return m || 'حصلت مشكلة. جرّب تاني.';
   }
@@ -346,11 +348,11 @@
         })
         .catch(function () { cur.textContent = ''; });
     }
-    const oh = el('p', '', 'لو الحساب جديد: اكتب الإيميل والباسورد. لو الحساب موجود: اكتب الإيميل وسيب الباسورد فاضي.');
+    const oh = el('p', '', 'لو الحساب جديد: اكتب رقم الموبايل والباسورد، وصاحب الكافيه يدخل بالرقم على طول. لو عنده حساب بالفعل: اكتب رقمه وسيب الباسورد فاضي. (بيتقبل إيميل كمان لو الحساب قديم بالإيميل.)');
     oh.style.cssText = 'color:var(--muted);font-size:12px;margin:0 0 8px;line-height:1.7';
     ownerSec.appendChild(oh);
-    const oe = el('div', 'field'); oe.appendChild(el('label', '', 'إيميل صاحب الكافيه'));
-    const oi = el('input'); oi.type = 'email'; oi.dir = 'ltr'; oi.placeholder = 'owner@mail.com';
+    const oe = el('div', 'field'); oe.appendChild(el('label', '', 'رقم موبايل صاحب الكافيه'));
+    const oi = el('input'); oi.type = 'tel'; oi.dir = 'ltr'; oi.placeholder = '01012345678'; oi.inputMode = 'tel';
     oe.appendChild(oi); ownerSec.appendChild(oe);
     const op = el('div', 'field'); op.appendChild(el('label', '', 'باسورد مؤقت (لو حساب جديد)'));
     const pi = el('input'); pi.type = 'text'; pi.dir = 'ltr'; pi.placeholder = '6 حروف على الأقل';
@@ -398,8 +400,8 @@
         if (tid && oi.value.trim()) {
           const em = oi.value.trim(), pw = pi.value;
           try {
-            if (pw) await API.rpc('admin_create_owner', { p_tenant: tid, p_email: em, p_password: pw });
-            else await API.rpc('admin_link_owner', { p_tenant: tid, p_email: em });
+            if (pw) await API.rpc('admin_create_owner', { p_tenant: tid, p_login: em, p_password: pw });
+            else await API.rpc('admin_link_owner', { p_tenant: tid, p_login: em });
             pi.value = '';
           } catch (e) {
             alert('الكافيه اتحفظ، بس حساب صاحب الكافيه مش اتربط: ' + e.message + '. لو الإيميل متسجل بالفعل سيبه من غير باسورد واضغط تاني.');

@@ -878,6 +878,35 @@
     mf.appendChild(mh);
     view.appendChild(mf);
 
+    view.appendChild(el('h2', '', 'رقم الموبايل للدخول')).style.cssText = 'font-size:17px;margin:18px 0 10px';
+    const pf = el('div', 'field');
+    pf.appendChild(el('label', '', 'رقم الموبايل'));
+    const pIn = el('input');
+    pIn.type = 'tel'; pIn.dir = 'ltr'; pIn.placeholder = '01012345678'; pIn.inputMode = 'tel';
+    pIn.value = (S.profile && S.profile.phone) || '';
+    pf.appendChild(pIn);
+    const pnh = el('p', '', 'لو حطيت رقمك هنا تقدر تدخل بيه بدل الإيميل. اكتبه بالشكل 01012345678.');
+    pnh.style.cssText = 'color:var(--muted);font-size:12.5px;margin:6px 2px 0';
+    pf.appendChild(pnh);
+    const pb = el('button', 'btn sm', 'حفظ الرقم');
+    pb.style.cssText = 'width:100%;margin-top:8px;background:var(--sand);color:var(--primary);font-weight:800';
+    pb.onclick = async function () {
+      pb.disabled = true;
+      try {
+        await API.rpc('set_my_phone', { p_phone: pIn.value });
+        if (S.profile) S.profile.phone = pIn.value;
+        alert('الرقم اتحفظ. تقدر تدخل بيه من دلوقتي.');
+      } catch (e) {
+        const m = (e && e.message) || '';
+        if (/phone already registered/i.test(m)) alert('الرقم ده مستخدم في حساب تاني.');
+        else if (/phone invalid/i.test(m)) alert('الرقم مش صح. اكتبه بالشكل 01012345678.');
+        else alert(m || 'حصلت مشكلة.');
+      }
+      pb.disabled = false;
+    };
+    pf.appendChild(pb);
+    view.appendChild(pf);
+
     const save = el('button', 'btn accent');
     save.style.cssText = 'width:100%;margin:16px 0 8px';
     save.textContent = 'حفظ الإعدادات';

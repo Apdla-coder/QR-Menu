@@ -79,7 +79,11 @@
         await API.login(email, pass);
       } else {
         if (!raw || !pass) { msg('اكتب رقمك والباسورد.'); busy(false); return; }
-        const email = isEmail(raw) ? raw : phoneEmail(raw);
+        let email = isEmail(raw) ? raw : phoneEmail(raw);
+        try {
+          const found = await API.rpc('login_email_for', { p_login: raw });
+          if (found) email = found;
+        } catch (e) { }
         await API.login(email, pass);
       }
       if (!(await route())) {
