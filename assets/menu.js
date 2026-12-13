@@ -336,7 +336,9 @@
       });
       if (tableCode) $('sub').textContent = (S.tenant.address ? S.tenant.address + ' · ' : '') + 'ترابيزة ' + tableCode;
     } catch (e) {
-      $('main').innerHTML = '<p style="text-align:center;color:var(--red);padding:40px 10px">حصلت مشكلة في التحميل. جرّب تحديث الصفحة.</p>';
+      $('main').innerHTML = '<p style="text-align:center;color:var(--muted);padding:40px 10px">المنيو مش متاح دلوقتي. جرّب تاني بعد شوية.</p>';
+      $('bar').classList.add('hide');
+      $('chips').innerHTML = '';
       console.error(e);
     }
   }
