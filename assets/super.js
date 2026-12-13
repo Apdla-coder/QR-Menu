@@ -201,14 +201,43 @@
     nIn.oninput = function () { d.name = nIn.value; };
     f1.appendChild(nIn); w.appendChild(f1);
 
-    const f2 = el('div', 'field'); f2.appendChild(el('label', '', 'اللينك (حروف إنجليزي وأرقام)'));
-    const sIn = el('input'); sIn.value = d.slug; sIn.placeholder = 'demo';
-    sIn.dir = 'ltr';
-    sIn.oninput = function () { d.slug = sIn.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); sIn.value = d.slug; };
-    f2.appendChild(sIn); w.appendChild(f2);
-    const lh = el('p', '', 'اللينك بيبقى menu.html?c=' + (d.slug || 'demo') + ' والكيو ار بيتولد منه.');
-    lh.style.cssText = 'color:var(--muted);font-size:12px;margin:-4px 0 8px';
-    w.appendChild(lh);
+    const f2 = el('div', 'field');
+    f2.appendChild(el('label', '', 'اسم اللينك بتاع المنيو (الرابط القصير)'));
+    const sIn = el('input');
+    sIn.value = d.slug; sIn.placeholder = 'smile';
+    sIn.dir = 'ltr'; sIn.autocomplete = 'off'; sIn.autocapitalize = 'none'; sIn.spellcheck = false;
+    f2.appendChild(sIn);
+    const base = new URL('menu.html', location.href).toString();
+    const prev = el('p', '');
+    prev.style.cssText = 'font-size:12px;margin:6px 2px 0;color:var(--muted);direction:ltr;text-align:right;word-break:break-all';
+    const warn = el('p', '');
+    warn.style.cssText = 'font-size:12px;margin:6px 2px 0;font-weight:700;line-height:1.6';
+    f2.appendChild(prev); f2.appendChild(warn);
+    w.appendChild(f2);
+
+    const slugState = { ok: true };
+    const checkSlug = function (raw) {
+      const v = d.slug;
+      const taken = (S.tenants || []).some(function (x) { return x.slug === v && (!t || x.id !== t.id); });
+      const badChars = /[^a-z0-9-]/.test(raw || '');
+      let msg = 'الاسم متاح', color = '#1f7a4d', ok = true;
+      if (taken) { msg = 'الاسم ده محجوز لكافيه تاني، اختار اسم غيره'; color = 'var(--red)'; ok = false; }
+      else if (badChars) { msg = 'اللينك بيقبل حروف إنجليزي صغيرة وأرقام وشرطة (-) بس، شيلنا الباقي'; color = '#a86b00'; }
+      else if (!v) { msg = 'اكتب اسم للينك، مثلاً smile'; color = 'var(--red)'; ok = false; }
+      else if (v.length < 2) { msg = 'الاسم قصير أوي، خليه حرفين على الأقل'; color = 'var(--red)'; ok = false; }
+      prev.textContent = base + '?c=' + (v || '...');
+      warn.textContent = msg;
+      warn.style.color = color;
+      slugState.ok = ok;
+    };
+    sIn.oninput = function () {
+      const raw = sIn.value;
+      const clean = raw.toLowerCase().replace(/[^a-z0-9-]/g, '');
+      d.slug = clean;
+      if (clean !== raw) sIn.value = clean;
+      checkSlug(raw);
+    };
+    checkSlug(d.slug || '');
 
     const two = el('div', 'two');
     [['phone', 'تليفون', '01000000000'], ['whatsapp', 'واتساب (بكود الدولة)', '201000000000']].forEach(function (f) {
@@ -317,7 +346,8 @@
     w.appendChild(save);
 
     save.onclick = async function () {
-      if (!d.name.trim() || !d.slug) { alert('اكتب الاسم واللينك'); return; }
+      if (!d.name.trim()) { alert('اكتب اسم الكافيه'); return; }
+      if (!slugState.ok) { alert(warn.textContent || 'اللينك مش مظبوط'); sIn.focus(); return; }
       save.disabled = true;
       const ordering = d.order_mode !== 'off';
       try {
