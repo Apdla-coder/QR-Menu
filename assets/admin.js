@@ -15,6 +15,11 @@
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>'
   };
 
+  function notify(msg) {
+    if (window.__err) window.__err(msg);
+    else alert(msg);
+  }
+
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -667,19 +672,28 @@
     const btn = el('button', 'btn accent sm', 'إضافة');
     btn.onclick = async function () {
       const name = inp.value.trim();
-      if (!name) return;
+      if (!name) { say('اكتب اسم القسم الأول، وبعدين اضغط إضافة.'); inp.focus(); return; }
+      say('');
       btn.disabled = true;
+      btn.textContent = 'بيضيف...';
       try {
         const r = await API.insert('categories', { tenant_id: S.tenant.id, name: name, sort: S.cats.length });
         const row = Array.isArray(r) ? r[0] : r;
-        if (!row || !row.id) throw new Error('مش قادر أضيف القسم. اتأكد إن حسابك مربوط بالكافيه، وجرّب تحديث الصفحة.');
+        if (!row || !row.id) throw new Error('السيرفر رفض الإضافة من غير رسالة. اتأكد إن حسابك مربوط بالكافيه.');
         S.cats.push(row); S.cats = S.cats.slice().sort(bySort);
         inp.value = ''; renderCats(); renderStats();
-      } catch (e) { alert(e.message); }
+      } catch (e) {
+        say('مش قادر أضيف القسم: ' + (e && (e.message || e)) + (e && e.status ? ' (كود ' + e.status + ')' : ''));
+      }
+      btn.textContent = 'إضافة';
       btn.disabled = false;
     };
     addRow.appendChild(inp); addRow.appendChild(btn);
     view.appendChild(addRow);
+    const note = el('div');
+    note.style.cssText = 'color:#b3261e;font-size:13px;line-height:1.6;margin:-6px 0 10px;min-height:0';
+    function say(t) { note.textContent = t || ''; }
+    view.appendChild(note);
 
     if (!S.cats.length) {
       const p = el('p', '', 'مفيش أقسام لسه. اكتب اسم القسم فوق واضغط إضافة.');
@@ -939,5 +953,7 @@
     view.appendChild(save);
   }
 
-  boot();
+  boot().catch(function (e) {
+    notify('مشكلة في تحميل الصفحة: ' + (e && (e.message || e)));
+  });
 })();
