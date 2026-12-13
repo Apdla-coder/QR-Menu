@@ -158,7 +158,7 @@
       f.appendChild(ta);
       wrap.appendChild(f);
 
-      const mode = S.tenant.ordering_enabled === false ? 'off' : (S.tenant.order_mode || 'inapp');
+      const mode = S.tenant.ordering_enabled === false ? 'off' : (S.tenant.order_mode === 'inapp' ? 'inapp' : 'whatsapp');
       const getNote = function () { return (($('cartNote') && $('cartNote').value) || '').trim(); };
       const wa = (S.tenant.whatsapp || '').replace(/[^\d]/g, '');
 
@@ -184,6 +184,13 @@
             send.textContent = 'تأكيد الطلب · ' + money(cartTotal());
             errBox.textContent = 'الطلب مش اتبعت. جرّب تاني، أو كلم الكافيه.';
             console.error(e);
+            if (wa && !wrap.querySelector('.wa-fallback')) {
+              const fb = el('button', 'btn wa-fallback');
+              fb.style.cssText = 'width:100%;margin-top:8px;background:var(--sand);color:var(--primary);gap:8px';
+              fb.innerHTML = ICO.wa + '<span>ابعت الطلب على واتساب</span>';
+              fb.onclick = function () { waSend(lines); };
+              wrap.appendChild(fb);
+            }
           }
         };
         wrap.appendChild(send);
@@ -193,18 +200,7 @@
         send.style.width = '100%'; send.style.marginTop = '6px';
         send.innerHTML = ICO.wa + '<span>أرسل الطلب على واتساب</span>';
         send.style.gap = '8px';
-        send.onclick = function () {
-          let msg = 'طلب من ' + S.tenant.name + '\n';
-          if (tableCode) msg += 'ترابيزة: ' + tableCode + '\n';
-          msg += '\n';
-          lines.forEach(function (i) {
-            msg += '• ' + i.name + ' × ' + S.cart[i.id] + ' = ' + money(i.price * S.cart[i.id]) + '\n';
-          });
-          msg += '\nالإجمالي: ' + money(cartTotal());
-          const note = ($('cartNote') && $('cartNote').value || '').trim();
-          if (note) msg += '\nملاحظة: ' + note;
-          window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(msg), '_blank');
-        };
+        send.onclick = function () { waSend(lines); };
         wrap.appendChild(send);
       } else if (S.tenant.phone) {
         const call = el('button', 'btn accent');
@@ -215,6 +211,20 @@
       }
     }
     openSheet(wrap);
+  }
+
+  function waSend(lines) {
+    const wa = (S.tenant.whatsapp || '').replace(/[^\d]/g, '');
+    let msg = 'طلب من ' + S.tenant.name + '\n';
+    if (tableCode) msg += 'ترابيزة: ' + tableCode + '\n';
+    msg += '\n';
+    lines.forEach(function (i) {
+      msg += '• ' + i.name + ' × ' + S.cart[i.id] + ' = ' + money(i.price * S.cart[i.id]) + '\n';
+    });
+    msg += '\nالإجمالي: ' + money(cartTotal());
+    const note = (($('cartNote') && $('cartNote').value) || '').trim();
+    if (note) msg += '\nملاحظة: ' + note;
+    window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(msg), '_blank');
   }
 
   /* ---------- order confirmation ---------- */

@@ -748,7 +748,7 @@
       address: S.tenant.address || '',
       logo_url: S.tenant.logo_url || '',
       tables: S.tables.length || 6,
-      order_mode: S.tenant.order_mode || 'inapp'
+      order_mode: S.tenant.order_mode || 'whatsapp'
     };
 
     view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:4px 0 10px';
@@ -797,7 +797,7 @@
     };
     const seg = el('div', 'seg');
     [['inapp', 'الطلب من المنيو'], ['whatsapp', 'واتساب'], ['off', 'تصفح بس']].forEach(function (m) {
-      const cur = S.draft.ordering_enabled === false ? 'off' : (S.draft.order_mode || 'inapp');
+      const cur = S.draft.ordering_enabled === false ? 'off' : (S.draft.order_mode || 'whatsapp');
       const b = el('button', cur === m[0] ? 'on' : '', m[1]);
       b.onclick = function () {
         S.draft.order_mode = m[0] === 'off' ? 'inapp' : m[0];
@@ -809,7 +809,7 @@
       seg.appendChild(b);
     });
     view.appendChild(seg);
-    const curMode = S.draft.ordering_enabled === false ? 'off' : (S.draft.order_mode || 'inapp');
+    const curMode = S.draft.ordering_enabled === false ? 'off' : (S.draft.order_mode || 'whatsapp');
     const hint = el('p', '', HINTS[curMode]);
     hint.style.cssText = 'color:var(--muted);font-size:12.5px;margin:8px 2px 0;line-height:1.7';
     view.appendChild(hint);
@@ -890,7 +890,7 @@
         theme: S.draft.theme,
         brand_color: S.draft.brand_color || null,
         ordering_enabled: !!S.draft.ordering_enabled,
-        order_mode: S.draft.ordering_enabled === false ? (S.tenant.order_mode || 'inapp') : (S.draft.order_mode || 'inapp'),
+        order_mode: S.draft.ordering_enabled === false ? (S.tenant.order_mode || 'whatsapp') : (S.draft.order_mode || 'whatsapp'),
         phone: S.draft.phone || null,
         whatsapp: S.draft.whatsapp || null,
         address: S.draft.address || null,
