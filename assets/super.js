@@ -173,9 +173,26 @@
   }
 
   /* ---------- café form ---------- */
+  async function syncTablesFor(tid, n) {
+    n = Math.max(1, Math.min(60, n));
+    const rows = await API.select('tables', { select: 'id,code', tenant_id: 'eq.' + tid });
+    const have = (rows || []).slice().sort(function (x, y) {
+      const nx = Number((x.code || '').replace(/\D/g, '')) || 0;
+      const ny = Number((y.code || '').replace(/\D/g, '')) || 0;
+      return nx - ny;
+    });
+    for (let i = have.length - 1; i >= n; i--) await API.remove('tables', { id: 'eq.' + have[i].id });
+    for (let i = have.length; i < n; i++) {
+      await API.insert('tables', { tenant_id: tid, code: 'T' + (i + 1), label: 'ترابيزة ' + (i + 1) });
+    }
+  }
+
   function tenantForm(t) {
     const isNew = !t;
-    const d = Object.assign({ name: '', slug: '', phone: '', whatsapp: '', address: '', theme: 'caramel' }, t || {});
+    const d = Object.assign({
+      name: '', slug: '', phone: '', whatsapp: '', address: '', theme: 'caramel',
+      logo_url: null, order_mode: 'inapp', tables: 6
+    }, t || {});
     const w = el('div');
     w.appendChild(sheetHead(isNew ? 'كافيه جديد' : 'تعديل ' + d.name));
 
@@ -189,11 +206,9 @@
     sIn.dir = 'ltr';
     sIn.oninput = function () { d.slug = sIn.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); sIn.value = d.slug; };
     f2.appendChild(sIn); w.appendChild(f2);
-    if (isNew) {
-      const h = el('p', '', 'اللينك بيبقى menu.html?c=demo - والكيو ار بيتولد منه.');
-      h.style.cssText = 'color:var(--muted);font-size:12px;margin:-4px 0 8px';
-      w.appendChild(h);
-    }
+    const lh = el('p', '', 'اللينك بيبقى menu.html?c=' + (d.slug || 'demo') + ' والكيو ار بيتولد منه.');
+    lh.style.cssText = 'color:var(--muted);font-size:12px;margin:-4px 0 8px';
+    w.appendChild(lh);
 
     const two = el('div', 'two');
     [['phone', 'تليفون', '01000000000'], ['whatsapp', 'واتساب (بكود الدولة)', '201000000000']].forEach(function (f) {
@@ -205,6 +220,11 @@
     });
     w.appendChild(two);
 
+    const f4 = el('div', 'field'); f4.appendChild(el('label', '', 'العنوان'));
+    const aIn = el('input'); aIn.value = d.address || ''; aIn.placeholder = 'القاهرة الجديدة';
+    aIn.oninput = function () { d.address = aIn.value; };
+    f4.appendChild(aIn); w.appendChild(f4);
+
     const f3 = el('div', 'field'); f3.appendChild(el('label', '', 'السمة'));
     const sel = el('select');
     THEME.list.forEach(function (th) {
@@ -215,94 +235,128 @@
     sel.onchange = function () { d.theme = sel.value; };
     f3.appendChild(sel); w.appendChild(f3);
 
-    const f4 = el('div', 'field'); f4.appendChild(el('label', '', 'العنوان'));
-    const aIn = el('input'); aIn.value = d.address || ''; aIn.placeholder = 'القاهرة الجديدة';
-    aIn.oninput = function () { d.address = aIn.value; };
-    f4.appendChild(aIn); w.appendChild(f4);
+    const f5 = el('div', 'field'); f5.appendChild(el('label', '', 'اللوجو'));
+    const lbox = el('div', 'upload');
+    const paintLogo = function () {
+      lbox.innerHTML = '';
+      if (d.logo_url) { const im = el('img'); im.src = d.logo_url; lbox.appendChild(im); }
+      else lbox.innerHTML = '<span style="color:var(--muted);font-size:13px">مفيش لوجو</span>';
+      const cam = el('div', 'cam'); cam.innerHTML = ICO.pencil + '<span>تغيير</span>';
+      lbox.appendChild(cam);
+    };
+    paintLogo();
+    const lf = el('input'); lf.type = 'file'; lf.accept = 'image/*'; lf.style.display = 'none';
+    lbox.onclick = function () { lf.click(); };
+    lf.onchange = async function () {
+      if (!lf.files[0]) return;
+      if (isNew) { alert('ارفع اللوجو بعد ما تحفظ الكافيه.'); return; }
+      try {
+        d.logo_url = await API.upload(lf.files[0], t.id);
+        paintLogo();
+      } catch (e) { alert(e.message); }
+    };
+    f5.appendChild(lbox); f5.appendChild(lf);
+    w.appendChild(f5);
+
+    const f6 = el('div', 'field'); f6.appendChild(el('label', '', 'وضع الطلب'));
+    const ms = el('select');
+    [['inapp', 'الطلب من المنيو'], ['whatsapp', 'واتساب'], ['off', 'تصفح بس']].forEach(function (m) {
+      const o = el('option', '', m[1]); o.value = m[0];
+      const cur = d.ordering_enabled === false ? 'off' : (d.order_mode || 'inapp');
+      if (cur === m[0]) o.selected = true;
+      ms.appendChild(o);
+    });
+    ms.onchange = function () { d.order_mode = ms.value; };
+    f6.appendChild(ms); w.appendChild(f6);
+
+    const f7 = el('div', 'field'); f7.appendChild(el('label', '', 'عدد الترابيزات'));
+    const tb = el('input'); tb.type = 'number'; tb.min = '1'; tb.max = '60';
+    tb.value = (t && S.tablesBy[t.id]) ? S.tablesBy[t.id] : d.tables;
+    tb.oninput = function () { d.tables = tb.value; };
+    f7.appendChild(tb);
+    const th2 = el('p', '', 'الكيو ار بيتولد لكل ترابيزة بالرقم ده.');
+    th2.style.cssText = 'color:var(--muted);font-size:12px;margin:6px 2px 0';
+    f7.appendChild(th2);
+    w.appendChild(f7);
+
+    if (!isNew) {
+      const adminLink = el('button', 'btn sm', 'افتح أصناف وأقسام الكافيه ده');
+      adminLink.style.cssText = 'width:100%;margin:4px 0 6px;background:var(--sand);color:var(--primary);font-weight:800';
+      adminLink.onclick = function () { window.open('admin.html?t=' + t.id, '_blank'); };
+      w.appendChild(adminLink);
+    }
+
+    const ownerSec = el('div');
+    ownerSec.style.cssText = 'margin-top:16px;border-top:1px solid var(--sand);padding-top:12px';
+    ownerSec.appendChild(el('h2', '', 'حساب صاحب الكافيه')).style.cssText = 'font-size:16px;margin:0 0 4px';
+    if (!isNew) {
+      const cur = el('p', '', 'بيتحقق من المالك...');
+      cur.style.cssText = 'color:var(--muted);font-size:12.5px;margin:0 0 8px';
+      ownerSec.appendChild(cur);
+      API.select('profiles', { select: 'email,role', tenant_id: 'eq.' + t.id })
+        .then(function (pr) {
+          const emails = (pr || []).map(function (x) { return x.email; });
+          cur.textContent = emails.length ? 'المالك الحالي: ' + emails.join(' / ') : 'مفيش مالك مربوط بالكافيه ده.';
+        })
+        .catch(function () { cur.textContent = ''; });
+    }
+    const oh = el('p', '', 'لو الحساب جديد: اكتب الإيميل والباسورد. لو الحساب موجود: اكتب الإيميل وسيب الباسورد فاضي.');
+    oh.style.cssText = 'color:var(--muted);font-size:12px;margin:0 0 8px;line-height:1.7';
+    ownerSec.appendChild(oh);
+    const oe = el('div', 'field'); oe.appendChild(el('label', '', 'إيميل صاحب الكافيه'));
+    const oi = el('input'); oi.type = 'email'; oi.dir = 'ltr'; oi.placeholder = 'owner@mail.com';
+    oe.appendChild(oi); ownerSec.appendChild(oe);
+    const op = el('div', 'field'); op.appendChild(el('label', '', 'باسورد مؤقت (لو حساب جديد)'));
+    const pi = el('input'); pi.type = 'text'; pi.dir = 'ltr'; pi.placeholder = '6 حروف على الأقل';
+    op.appendChild(pi); ownerSec.appendChild(op);
+    w.appendChild(ownerSec);
 
     const save = el('button', 'btn accent');
-    save.style.cssText = 'width:100%;margin-top:8px';
-    save.textContent = isNew ? 'إضافة الكافيه' : 'حفظ';
+    save.style.cssText = 'width:100%;margin-top:12px';
+    save.textContent = isNew ? 'إضافة الكافيه' : 'حفظ التعديلات';
     w.appendChild(save);
-
-    if (isNew) {
-      const sec = el('div');
-      sec.style.cssText = 'margin-top:18px;border-top:1px solid var(--sand);padding-top:12px';
-      sec.appendChild(el('h2', '', 'حساب صاحب الكافيه (اختياري)')).style.cssText = 'font-size:16px;margin:0 0 4px';
-      const h = el('p', '', 'لو كتبت إيميل وباسورد، الحساب هيتعمل على طول ويقدر يدخل admin.html.');
-      h.style.cssText = 'color:var(--muted);font-size:12px;margin:0 0 8px';
-      sec.appendChild(h);
-      const oe = el('div', 'field'); oe.appendChild(el('label', '', 'إيميل صاحب الكافيه'));
-      const oi = el('input'); oi.type = 'email'; oi.dir = 'ltr'; oi.placeholder = 'owner@mail.com';
-      oe.appendChild(oi); sec.appendChild(oe);
-      const op = el('div', 'field'); op.appendChild(el('label', '', 'باسورد مؤقت'));
-      const pi = el('input'); pi.type = 'text'; pi.dir = 'ltr'; pi.placeholder = '6 حروف على الأقل';
-      op.appendChild(pi); sec.appendChild(op);
-      w.appendChild(sec);
-      d._ownerEmail = '';
-      d._ownerPass = '';
-      oi.oninput = function () { d._ownerEmail = oi.value.trim(); };
-      pi.oninput = function () { d._ownerPass = pi.value; };
-    } else {
-      const sec = el('div');
-      sec.style.cssText = 'margin-top:18px;border-top:1px solid var(--sand);padding-top:12px';
-      sec.appendChild(el('h2', '', 'حساب صاحب الكافيه')).style.cssText = 'font-size:16px;margin:0 0 4px';
-      const h = el('p', '', 'لو لسه معملوش حساب: اكتب إيميله وباسورد مؤقت. لو عنده حساب بالفعل: اكتب إيميله وسيب الباسورد فاضي.');
-      h.style.cssText = 'color:var(--muted);font-size:12px;margin:0 0 8px;line-height:1.7';
-      sec.appendChild(h);
-      const oe = el('div', 'field'); oe.appendChild(el('label', '', 'إيميل صاحب الكافيه'));
-      const oi = el('input'); oi.type = 'email'; oi.dir = 'ltr'; oi.placeholder = 'owner@mail.com';
-      oe.appendChild(oi); sec.appendChild(oe);
-      const op = el('div', 'field'); op.appendChild(el('label', '', 'باسورد مؤقت (لو حساب جديد)'));
-      const pi = el('input'); pi.type = 'text'; pi.dir = 'ltr'; pi.placeholder = '6 حروف على الأقل';
-      op.appendChild(pi); sec.appendChild(op);
-      const ob = el('button', 'btn primary sm', 'اربط الحساب بالكافيه');
-      ob.style.cssText = 'width:100%;margin-top:4px';
-      ob.onclick = async function () {
-        const em = oi.value.trim(), pw = pi.value;
-        if (!em) { alert('اكتب الإيميل'); return; }
-        ob.disabled = true;
-        try {
-          if (pw) {
-            await API.rpc('admin_create_owner', { p_tenant: t.id, p_email: em, p_password: pw });
-            alert('الحساب اتعمل واتربط بالكافيه.');
-          } else {
-            await API.rpc('admin_link_owner', { p_tenant: t.id, p_email: em });
-            alert('الحساب اتربط بالكافيه.');
-          }
-          pi.value = '';
-        } catch (e) {
-          if (pw) alert('مش اتعمل: ' + e.message + '. لو الإيميل متسجل بالفعل، سيبه فاضي واضغط تاني وهو هيتربط.');
-          else alert(e.message);
-        }
-        ob.disabled = false;
-      };
-      sec.appendChild(ob);
-      w.appendChild(sec);
-    }
 
     save.onclick = async function () {
       if (!d.name.trim() || !d.slug) { alert('اكتب الاسم واللينك'); return; }
       save.disabled = true;
+      const ordering = d.order_mode !== 'off';
       try {
+        let tid = t ? t.id : null;
         if (isNew) {
           const created = await API.rpc('admin_create_tenant', {
             p_name: d.name.trim(), p_slug: d.slug, p_phone: d.phone || null,
             p_whatsapp: d.whatsapp || null, p_theme: d.theme || 'caramel'
           });
           const row = Array.isArray(created) ? created[0] : created;
-          if (d._ownerEmail && d._ownerPass) {
-            try {
-              await API.rpc('admin_create_owner', { p_tenant: row.id, p_email: d._ownerEmail, p_password: d._ownerPass });
-            } catch (e) {
-              alert('الكافيه اتعمل، بس حساب صاحب الكافيه مش اتعمل: ' + e.message);
-            }
+          tid = row && row.id;
+          if (tid) {
+            await API.update('tenants', { id: 'eq.' + tid }, {
+              address: d.address || null,
+              order_mode: d.order_mode === 'off' ? 'inapp' : d.order_mode,
+              ordering_enabled: ordering
+            });
           }
         } else {
-          await API.update('tenants', { id: 'eq.' + t.id }, {
+          await API.update('tenants', { id: 'eq.' + tid }, {
             name: d.name.trim(), slug: d.slug, phone: d.phone || null,
-            whatsapp: d.whatsapp || null, address: d.address || null, theme: d.theme || 'caramel'
+            whatsapp: d.whatsapp || null, address: d.address || null, theme: d.theme || 'caramel',
+            logo_url: d.logo_url || null,
+            order_mode: d.order_mode === 'off' ? (t.order_mode || 'inapp') : d.order_mode,
+            ordering_enabled: ordering
           });
+        }
+        if (tid && Number(d.tables)) {
+          try { await syncTablesFor(tid, Number(d.tables)); } catch (e) { }
+        }
+        if (tid && oi.value.trim()) {
+          const em = oi.value.trim(), pw = pi.value;
+          try {
+            if (pw) await API.rpc('admin_create_owner', { p_tenant: tid, p_email: em, p_password: pw });
+            else await API.rpc('admin_link_owner', { p_tenant: tid, p_email: em });
+            pi.value = '';
+          } catch (e) {
+            alert('الكافيه اتحفظ، بس حساب صاحب الكافيه مش اتربط: ' + e.message + '. لو الإيميل متسجل بالفعل سيبه من غير باسورد واضغط تاني.');
+          }
         }
         closeSheet(); await load();
       } catch (e) { alert(e.message); save.disabled = false; }
