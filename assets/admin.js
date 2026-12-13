@@ -161,9 +161,9 @@
       API.select('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' }),
       API.select('tables', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'code.asc' })
     ]);
-    S.cats = (cats || []).slice().sort(bySort);
-    S.items = (items || []).slice().sort(bySort);
-    S.tables = tables || [];
+    S.cats = (Array.isArray(cats) ? cats : []).slice().sort(bySort);
+    S.items = (Array.isArray(items) ? items : []).slice().sort(bySort);
+    S.tables = Array.isArray(tables) ? tables : [];
     renderStats();
     loadOrders();
   }
@@ -453,7 +453,7 @@
 
     const q = S.q.trim();
     const match = S.items.filter(function (i) { return !q || (i.name + ' ' + (i.description || '')).indexOf(q) > -1; });
-    const groups = S.cats.slice().sort(bySort).map(function (c) {
+    const groups = (Array.isArray(S.cats) ? S.cats : []).slice().sort(bySort).map(function (c) {
       return { name: c.name, items: match.filter(function (i) { return i.category_id === c.id; }) };
     });
     const orphan = match.filter(function (i) {
@@ -639,7 +639,9 @@
           const same = S.items.filter(function (x) { return (x.category_id || null) === (patch.category_id || null); });
           patch.sort = same.length;
           const r = await API.insert('items', patch);
-          S.items.push(r[0]);
+          const row = Array.isArray(r) ? r[0] : r;
+          if (!row || !row.id) throw new Error('مش قادر أحفظ الصنف. اتأكد إن حسابك مربوط بالكافيه، وجرّب تحديث الصفحة.');
+          S.items.push(row);
         } else {
           await API.update('items', { id: 'eq.' + item.id }, patch);
           Object.assign(item, patch);
@@ -669,9 +671,12 @@
       btn.disabled = true;
       try {
         const r = await API.insert('categories', { tenant_id: S.tenant.id, name: name, sort: S.cats.length });
-        S.cats.push(r[0]); S.cats = S.cats.slice().sort(bySort);
+        const row = Array.isArray(r) ? r[0] : r;
+        if (!row || !row.id) throw new Error('مش قادر أضيف القسم. اتأكد إن حسابك مربوط بالكافيه، وجرّب تحديث الصفحة.');
+        S.cats.push(row); S.cats = S.cats.slice().sort(bySort);
         inp.value = ''; renderCats(); renderStats();
-      } catch (e) { alert(e.message); btn.disabled = false; }
+      } catch (e) { alert(e.message); }
+      btn.disabled = false;
     };
     addRow.appendChild(inp); addRow.appendChild(btn);
     view.appendChild(addRow);
@@ -682,7 +687,7 @@
       view.appendChild(p);
     }
 
-    const list = S.cats.slice().sort(bySort);
+    const list = (Array.isArray(S.cats) ? S.cats : []).slice().sort(bySort);
     list.forEach(function (c, idx) {
       const n = S.items.filter(function (i) { return i.category_id === c.id; }).length;
       const row = el('div', 'irow');

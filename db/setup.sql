@@ -111,7 +111,9 @@ create policy profiles_read_own on public.profiles for select to authenticated
 
 drop policy if exists categories_public_read on public.categories;
 create policy categories_public_read on public.categories for select
-  using (exists (select 1 from public.tenants t where t.id = tenant_id and t.status = 'active'));
+  using (exists (select 1 from public.tenants t where t.id = tenant_id and t.status = 'active')
+         or tenant_id = public.my_tenant_id()
+         or public.is_super());
 
 drop policy if exists categories_owner_write on public.categories;
 create policy categories_owner_write on public.categories for all to authenticated
@@ -120,7 +122,9 @@ create policy categories_owner_write on public.categories for all to authenticat
 
 drop policy if exists items_public_read on public.items;
 create policy items_public_read on public.items for select
-  using (exists (select 1 from public.tenants t where t.id = tenant_id and t.status = 'active'));
+  using (exists (select 1 from public.tenants t where t.id = tenant_id and t.status = 'active')
+         or tenant_id = public.my_tenant_id()
+         or public.is_super());
 
 drop policy if exists items_owner_write on public.items;
 create policy items_owner_write on public.items for all to authenticated
@@ -129,7 +133,9 @@ create policy items_owner_write on public.items for all to authenticated
 
 drop policy if exists tables_public_read on public.tables;
 create policy tables_public_read on public.tables for select
-  using (exists (select 1 from public.tenants t where t.id = tenant_id and t.status = 'active'));
+  using (exists (select 1 from public.tenants t where t.id = tenant_id and t.status = 'active')
+         or tenant_id = public.my_tenant_id()
+         or public.is_super());
 
 drop policy if exists tables_owner_write on public.tables;
 create policy tables_owner_write on public.tables for all to authenticated
