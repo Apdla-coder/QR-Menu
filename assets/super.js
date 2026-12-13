@@ -1,0 +1,304 @@
+/* platform super admin */
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  const S = { profile: null, tenants: [], counts: {}, q: '', qrTenant: null, authMode: 'login' };
+
+  const ICO = {
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3"/></svg>',
+    power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></svg>'
+  };
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function openSheet(node) {
+    $('sheetIn').innerHTML = '';
+    $('sheetIn').appendChild(node);
+    $('mask').classList.add('on');
+    $('sheet').classList.add('on');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheet() {
+    $('mask').classList.remove('on');
+    $('sheet').classList.remove('on');
+    document.body.style.overflow = '';
+  }
+  $('mask').addEventListener('click', closeSheet);
+  function sheetHead(title) {
+    const w = el('div');
+    w.style.position = 'relative';
+    w.style.marginBottom = '8px';
+    w.appendChild(el('h2', '', title));
+    const c = el('button', 'close');
+    c.innerHTML = ICO.close;
+    c.onclick = closeSheet;
+    w.appendChild(c);
+    return w;
+  }
+  function authMsg(text, kind) {
+    $('authMsg').innerHTML = '';
+    if (text) $('authMsg').appendChild(el('div', 'msg ' + (kind || 'err'), text));
+  }
+
+  /* ---------- auth ---------- */
+  $('toggleMode').onclick = function () {
+    S.authMode = S.authMode === 'login' ? 'signup' : 'login';
+    const up = S.authMode === 'signup';
+    $('authTitle').textContent = up ? 'حساب جديد' : 'دخول السوبر أدمن';
+    $('authSub').textContent = up ? 'أول حساب في المنصة بيبقى سوبر أدمن.' : 'الحساب الأول في المنصة بيبقى سوبر أدمن.';
+    $('doLogin').textContent = up ? 'اعمل الحساب' : 'دخول';
+    $('toggleMode').textContent = up ? 'عندي حساب بالفعل' : 'أول مرة؟ اعمل حساب';
+    authMsg('');
+  };
+
+  $('doLogin').onclick = async function () {
+    const email = $('email').value.trim(), pass = $('password').value;
+    if (!email || !pass) { authMsg('اكتب الإيميل والباسورد.'); return; }
+    $('doLogin').disabled = true; authMsg('');
+    try {
+      if (S.authMode === 'signup') {
+        const r = await API.signup(email, pass);
+        if (!r.session) { authMsg('الحساب اتعمل. أكّد الإيميل الأول وبعدها اعمل دخول.', 'ok'); $('doLogin').disabled = false; return; }
+      } else {
+        await API.login(email, pass);
+      }
+      location.reload();
+    } catch (e) { authMsg(e.message || 'حصلت مشكلة.'); $('doLogin').disabled = false; }
+  };
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    if (!API.session()) { $('auth').classList.remove('hide'); return; }
+    try { S.profile = await API.profile(); } catch (e) { S.profile = null; }
+    if (!S.profile) { $('auth').classList.remove('hide'); return; }
+    if (S.profile.role !== 'super') {
+      $('auth').classList.remove('hide');
+      authMsg('الملف ده للسوبر أدمن بس. لو انت صاحب كافيه، ادخل من admin.html.');
+      return;
+    }
+    $('auth').classList.add('hide');
+    $('app').classList.remove('hide');
+    $('who').textContent = S.profile.email || '';
+    $('logout').onclick = function () { API.signOut(); };
+    $('addBtn').onclick = function () { tenantForm(null); };
+    $('q').oninput = function (e) { S.q = e.target.value; renderList(); };
+    $('qrBack').onclick = function () { $('qrView').classList.add('hide'); $('mainView').classList.remove('hide'); };
+    $('printBtn').onclick = function () { window.print(); };
+    $('nTables').onchange = function () { if (S.qrTenant) renderQR(); };
+    await load();
+  }
+
+  async function load() {
+    const [t, items] = await Promise.all([
+      API.select('tenants', { select: '*', order: 'created_at.asc' }),
+      API.select('items', { select: 'id,tenant_id' })
+    ]);
+    S.tenants = t || [];
+    S.counts = {};
+    (items || []).forEach(function (i) { S.counts[i.tenant_id] = (S.counts[i.tenant_id] || 0) + 1; });
+    renderStats(); renderList();
+  }
+
+  function renderStats() {
+    const st = $('stats');
+    st.innerHTML = '';
+    const off = S.tenants.filter(function (x) { return x.status !== 'active'; }).length;
+    let items = 0;
+    for (const k in S.counts) items += S.counts[k];
+    [['' + S.tenants.length, 'كافيه'], ['' + items, 'صنف'], ['' + off, 'موقوف']].forEach(function (p) {
+      const c = el('div', 'stat');
+      c.appendChild(el('b', '', p[0]));
+      c.appendChild(el('span', '', p[1]));
+      st.appendChild(c);
+    });
+  }
+
+  function renderList() {
+    const list = $('list');
+    list.innerHTML = '';
+    const q = S.q.trim();
+    const rows = S.tenants.filter(function (t) { return !q || (t.name + ' ' + t.slug).indexOf(q) > -1; });
+    if (!rows.length) {
+      const p = el('p', '', 'مفيش كافيهات. اضغط + تضيف أول كافيه.');
+      p.style.cssText = 'color:var(--muted);text-align:center;padding:24px 0';
+      list.appendChild(p);
+    }
+    rows.forEach(function (t) {
+      const row = el('div', 'trow');
+      row.appendChild(el('div', 'dot' + (t.status === 'active' ? '' : ' off')));
+      const info = el('div', 'info');
+      const b = el('b', '', t.name);
+      b.onclick = function () { window.open('menu.html?c=' + t.slug, '_blank'); };
+      info.appendChild(b);
+      info.appendChild(el('span', '', t.slug + ' · ' + (S.counts[t.id] || 0) + ' صنف · ' + (t.status === 'active' ? 'شغّال' : 'موقوف')));
+      row.appendChild(info);
+
+      const acts = el('div', 'acts');
+      const qb = el('button', 'mini'); qb.innerHTML = ICO.qr; qb.title = 'كيو ار';
+      qb.onclick = function () { showQR(t); };
+      const eb = el('button', 'mini'); eb.innerHTML = ICO.pencil; eb.title = 'تعديل';
+      eb.onclick = function () { tenantForm(t); };
+      const pb = el('button', 'mini'); pb.innerHTML = ICO.power;
+      pb.title = t.status === 'active' ? 'إيقاف' : 'تشغيل';
+      pb.onclick = async function () {
+        const next = t.status === 'active' ? 'suspended' : 'active';
+        if (!confirm((next === 'suspended' ? 'توقف منيو ' : 'تشغّل منيو ') + t.name + '؟')) return;
+        try { await API.rpc('admin_set_status', { p_tenant: t.id, p_status: next }); t.status = next; renderStats(); renderList(); }
+        catch (e) { alert(e.message); }
+      };
+      const db = el('button', 'mini danger'); db.innerHTML = ICO.trash;
+      db.onclick = async function () {
+        if (!confirm('حذف ' + t.name + ' بكل أصنافه؟ مفيش رجوع.')) return;
+        try { await API.rpc('admin_delete_tenant', { p_tenant: t.id }); await load(); }
+        catch (e) { alert(e.message); }
+      };
+      acts.appendChild(qb); acts.appendChild(eb); acts.appendChild(pb); acts.appendChild(db);
+      row.appendChild(acts);
+      list.appendChild(row);
+    });
+  }
+
+  /* ---------- café form ---------- */
+  function tenantForm(t) {
+    const isNew = !t;
+    const d = Object.assign({ name: '', slug: '', phone: '', whatsapp: '', address: '', theme: 'caramel' }, t || {});
+    const w = el('div');
+    w.appendChild(sheetHead(isNew ? 'كافيه جديد' : 'تعديل ' + d.name));
+
+    const f1 = el('div', 'field'); f1.appendChild(el('label', '', 'اسم الكافيه'));
+    const nIn = el('input'); nIn.value = d.name; nIn.placeholder = 'كافيه سمايل';
+    nIn.oninput = function () { d.name = nIn.value; };
+    f1.appendChild(nIn); w.appendChild(f1);
+
+    const f2 = el('div', 'field'); f2.appendChild(el('label', '', 'اللينك (حروف إنجليزي وأرقام)'));
+    const sIn = el('input'); sIn.value = d.slug; sIn.placeholder = 'smile';
+    sIn.dir = 'ltr';
+    sIn.oninput = function () { d.slug = sIn.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); sIn.value = d.slug; };
+    f2.appendChild(sIn); w.appendChild(f2);
+    if (isNew) {
+      const h = el('p', '', 'اللينك بيبقى menu.html?c=smile - والكيو ار بيتولد منه.');
+      h.style.cssText = 'color:var(--muted);font-size:12px;margin:-4px 0 8px';
+      w.appendChild(h);
+    }
+
+    const two = el('div', 'two');
+    [['phone', 'تليفون', '01000000000'], ['whatsapp', 'واتساب (بكود الدولة)', '201000000000']].forEach(function (f) {
+      const box = el('div', 'field');
+      box.appendChild(el('label', '', f[1]));
+      const i = el('input'); i.value = d[f[0]] || ''; i.placeholder = f[2]; i.dir = 'ltr';
+      i.oninput = function () { d[f[0]] = i.value; };
+      box.appendChild(i); two.appendChild(box);
+    });
+    w.appendChild(two);
+
+    const f3 = el('div', 'field'); f3.appendChild(el('label', '', 'السمة'));
+    const sel = el('select');
+    THEME.list.forEach(function (th) {
+      const o = el('option', '', th.name); o.value = th.id;
+      if (th.id === d.theme) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = function () { d.theme = sel.value; };
+    f3.appendChild(sel); w.appendChild(f3);
+
+    const f4 = el('div', 'field'); f4.appendChild(el('label', '', 'العنوان'));
+    const aIn = el('input'); aIn.value = d.address || ''; aIn.placeholder = 'القاهرة الجديدة';
+    aIn.oninput = function () { d.address = aIn.value; };
+    f4.appendChild(aIn); w.appendChild(f4);
+
+    const save = el('button', 'btn accent');
+    save.style.cssText = 'width:100%;margin-top:8px';
+    save.textContent = isNew ? 'إضافة الكافيه' : 'حفظ';
+    w.appendChild(save);
+
+    if (isNew) {
+      const sec = el('div');
+      sec.style.cssText = 'margin-top:18px;border-top:1px solid var(--sand);padding-top:12px';
+      sec.appendChild(el('h2', '', 'حساب صاحب الكافيه (اختياري)')).style.cssText = 'font-size:16px;margin:0 0 4px';
+      const h = el('p', '', 'لو كتبت إيميل وباسورد، الحساب هيتعمل على طول ويقدر يدخل admin.html.');
+      h.style.cssText = 'color:var(--muted);font-size:12px;margin:0 0 8px';
+      sec.appendChild(h);
+      const oe = el('div', 'field'); oe.appendChild(el('label', '', 'إيميل صاحب الكافيه'));
+      const oi = el('input'); oi.type = 'email'; oi.dir = 'ltr'; oi.placeholder = 'owner@mail.com';
+      oe.appendChild(oi); sec.appendChild(oe);
+      const op = el('div', 'field'); op.appendChild(el('label', '', 'باسورد مؤقت'));
+      const pi = el('input'); pi.type = 'text'; pi.dir = 'ltr'; pi.placeholder = '6 حروف على الأقل';
+      op.appendChild(pi); sec.appendChild(op);
+      w.appendChild(sec);
+      d._ownerEmail = '';
+      d._ownerPass = '';
+      oi.oninput = function () { d._ownerEmail = oi.value.trim(); };
+      pi.oninput = function () { d._ownerPass = pi.value; };
+    }
+
+    save.onclick = async function () {
+      if (!d.name.trim() || !d.slug) { alert('اكتب الاسم واللينك'); return; }
+      save.disabled = true;
+      try {
+        if (isNew) {
+          const created = await API.rpc('admin_create_tenant', {
+            p_name: d.name.trim(), p_slug: d.slug, p_phone: d.phone || null,
+            p_whatsapp: d.whatsapp || null, p_theme: d.theme || 'caramel'
+          });
+          const row = Array.isArray(created) ? created[0] : created;
+          if (d._ownerEmail && d._ownerPass) {
+            try {
+              await API.rpc('admin_create_owner', { p_tenant: row.id, p_email: d._ownerEmail, p_password: d._ownerPass });
+            } catch (e) {
+              alert('الكافيه اتعمل، بس حساب صاحب الكافيه مش اتعمل: ' + e.message);
+            }
+          }
+        } else {
+          await API.update('tenants', { id: 'eq.' + t.id }, {
+            name: d.name.trim(), slug: d.slug, phone: d.phone || null,
+            whatsapp: d.whatsapp || null, address: d.address || null, theme: d.theme || 'caramel'
+          });
+        }
+        closeSheet(); await load();
+      } catch (e) { alert(e.message); save.disabled = false; }
+    };
+    openSheet(w);
+  }
+
+  /* ---------- QR ---------- */
+  function showQR(t) {
+    S.qrTenant = t;
+    $('mainView').classList.add('hide');
+    $('qrView').classList.remove('hide');
+    $('qrTitle').textContent = 'كيو ار · ' + t.name;
+    renderQR();
+  }
+
+  function renderQR() {
+    const t = S.qrTenant;
+    const n = Math.max(1, Math.min(40, Number($('nTables').value) || 6));
+    const base = new URL('menu.html', location.href).toString();
+    const grid = $('qrGrid');
+    grid.innerHTML = '';
+    $('printHead').textContent = t.name + ' · منيو الكيو ار';
+    for (let i = 1; i <= n; i++) {
+      const url = base + '?c=' + encodeURIComponent(t.slug) + '&t=' + i;
+      const card = el('div', 'qrcard');
+      const img = el('img');
+      try {
+        const q = qrcode(0, 'M');
+        q.addData(url);
+        q.make();
+        img.src = q.createDataURL(6, 2);
+      } catch (e) { img.alt = 'QR'; }
+      card.appendChild(img);
+      card.appendChild(el('b', '', 'ترابيزة ' + i));
+      card.appendChild(el('span', '', url));
+      grid.appendChild(card);
+    }
+  }
+
+  boot();
+})();

@@ -1,0 +1,557 @@
+/* café owner dashboard */
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  const S = { profile: null, tenant: null, cats: [], items: [], view: 'items', q: '', draft: null, authMode: 'login' };
+
+  const ICO = {
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    cup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M7 3v3M11 3v3"/></svg>'
+  };
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  const money = function (v) { return (Math.round(Number(v) * 100) / 100) + ' ج.م'; };
+
+  function openSheet(node) {
+    $('sheetIn').innerHTML = '';
+    $('sheetIn').appendChild(node);
+    $('mask').classList.add('on');
+    $('sheet').classList.add('on');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheet() {
+    $('mask').classList.remove('on');
+    $('sheet').classList.remove('on');
+    document.body.style.overflow = '';
+  }
+  $('mask').addEventListener('click', closeSheet);
+
+  function sheetHead(title) {
+    const w = el('div');
+    w.style.position = 'relative';
+    w.style.marginBottom = '8px';
+    w.appendChild(el('h2', '', title));
+    const c = el('button', 'close');
+    c.innerHTML = ICO.close;
+    c.onclick = closeSheet;
+    w.appendChild(c);
+    return w;
+  }
+
+  function switchEl(on, cb) {
+    const s = el('div', 'switch' + (on ? ' on' : ''));
+    s.appendChild(el('i'));
+    s.onclick = function () {
+      const now = !s.classList.contains('on');
+      s.classList.toggle('on', now);
+      cb(now);
+    };
+    return s;
+  }
+
+  /* ---------------- auth ---------------- */
+  function showAuth() {
+    $('auth').classList.remove('hide');
+    $('app').classList.add('hide');
+    $('picker').classList.add('hide');
+  }
+  function authMsg(text, kind) {
+    $('authMsg').innerHTML = '';
+    if (text) $('authMsg').appendChild(el('div', 'msg ' + (kind || 'err'), text));
+  }
+
+  $('toggleMode').onclick = function () {
+    S.authMode = S.authMode === 'login' ? 'signup' : 'login';
+    const up = S.authMode === 'signup';
+    $('authTitle').textContent = up ? 'حساب جديد' : 'دخول صاحب الكافيه';
+    $('authSub').textContent = up ? 'أول حساب في المنصة بيبقى سوبر أدمن.' : 'اكتب الإيميل والباسورد بتوعك.';
+    $('doLogin').textContent = up ? 'اعمل الحساب' : 'دخول';
+    $('toggleMode').textContent = up ? 'عندي حساب بالفعل' : 'أول مرة؟ اعمل حساب';
+    authMsg('');
+  };
+
+  $('doLogin').onclick = async function () {
+    const email = $('email').value.trim(), pass = $('password').value;
+    if (!email || !pass) { authMsg('اكتب الإيميل والباسورد.'); return; }
+    $('doLogin').disabled = true;
+    authMsg('');
+    try {
+      if (S.authMode === 'signup') {
+        const r = await API.signup(email, pass);
+        if (!r.session) { authMsg('الحساب اتعمل. أكّد الإيميل من اللينك اللي جالك، وبعدها اعمل دخول.', 'ok'); $('doLogin').disabled = false; return; }
+      } else {
+        await API.login(email, pass);
+      }
+      location.reload();
+    } catch (e) {
+      authMsg(e.message || 'حصلت مشكلة.');
+      $('doLogin').disabled = false;
+    }
+  };
+
+  /* ---------------- boot ---------------- */
+  async function boot() {
+    if (!API.session()) { showAuth(); return; }
+    try { S.profile = await API.profile(); } catch (e) { S.profile = null; }
+    if (!S.profile) { showAuth(); return; }
+
+    const tid = new URLSearchParams(location.search).get('t');
+    if (S.profile.role === 'super' && !tid) { showPicker(); return; }
+    const tenantId = S.profile.role === 'super' ? tid : S.profile.tenant_id;
+    if (!tenantId) { showAuth(); authMsg('حسابك مش مربوط بكافيه. كلم السوبر أدمن.'); return; }
+
+    try {
+      const t = await API.select('tenants', { select: '*', id: 'eq.' + tenantId, limit: 1 });
+      if (!t || !t.length) throw new Error('الكافيه مش موجود');
+      S.tenant = t[0];
+    } catch (e) {
+      showAuth(); authMsg('مش لاقي بيانات الكافيه.'); return;
+    }
+    $('auth').classList.add('hide');
+    $('picker').classList.add('hide');
+    $('app').classList.remove('hide');
+    THEME.apply(S.tenant.theme, S.tenant.brand_color);
+    $('tname').textContent = S.tenant.name;
+    $('tmeta').textContent = S.tenant.address || 'منيو الكافيه';
+    $('openMenu').onclick = function () { window.open('menu.html?c=' + S.tenant.slug, '_blank'); };
+    $('logout').onclick = function () { API.signOut(); };
+    await loadData();
+    showView('items');
+  }
+
+  async function showPicker() {
+    $('auth').classList.add('hide');
+    $('app').classList.add('hide');
+    $('picker').classList.remove('hide');
+    $('toSuper').onclick = function () { location.href = 'super.html'; };
+    const list = $('pickerList');
+    list.innerHTML = '<p style="color:var(--muted)">بيحمّل...</p>';
+    try {
+      const t = await API.select('tenants', { select: 'id,name,slug,status', order: 'created_at.asc' });
+      list.innerHTML = '';
+      (t || []).forEach(function (x) {
+        const r = el('div', 'trow');
+        r.appendChild(el('div', 'dot' + (x.status === 'active' ? '' : ' off')));
+        const i = el('div', 'info');
+        i.appendChild(el('b', '', x.name));
+        i.appendChild(el('span', '', x.slug));
+        r.appendChild(i);
+        const b = el('button', 'btn sm primary', 'ادخل');
+        b.onclick = function () { location.href = 'admin.html?t=' + x.id; };
+        r.appendChild(b);
+        list.appendChild(r);
+      });
+    } catch (e) { list.textContent = 'حصلت مشكلة في التحميل.'; }
+  }
+
+  async function loadData() {
+    const [cats, items] = await Promise.all([
+      API.select('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' }),
+      API.select('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' })
+    ]);
+    S.cats = cats || [];
+    S.items = items || [];
+    renderStats();
+  }
+
+  function renderStats() {
+    const st = $('stats');
+    st.innerHTML = '';
+    const off = S.items.filter(function (i) { return i.available === false; }).length;
+    [['' + S.items.length, 'صنف'], ['' + S.cats.length, 'أقسام'], ['' + off, 'غير متاح']].forEach(function (p) {
+      const c = el('div', 'stat');
+      c.appendChild(el('b', '', p[0]));
+      c.appendChild(el('span', '', p[1]));
+      st.appendChild(c);
+    });
+  }
+
+  /* ---------------- tabs ---------------- */
+  Array.prototype.forEach.call($('tabs').children, function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call($('tabs').children, function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      showView(b.getAttribute('data-v'));
+    };
+  });
+
+  function showView(v) {
+    S.view = v;
+    if (v === 'items') renderItems();
+    if (v === 'cats') renderCats();
+    if (v === 'settings') renderSettings();
+  }
+
+  /* ---------------- items ---------------- */
+  function renderItems() {
+    const view = $('view');
+    view.innerHTML = '';
+
+    const bar = el('div');
+    bar.style.cssText = 'display:flex;gap:8px;margin-bottom:12px';
+    const inp = el('input');
+    inp.type = 'search'; inp.placeholder = 'ابحث عن صنف';
+    inp.value = S.q;
+    inp.style.cssText = 'flex:1;background:#fff;border:1.5px solid var(--sand);border-radius:14px;padding:12px 14px;outline:0';
+    inp.oninput = function () { S.q = inp.value; renderItems(); };
+    bar.appendChild(inp);
+    const add = el('button', 'btn accent sm');
+    add.innerHTML = ICO.plus;
+    add.style.width = '48px';
+    add.onclick = function () { itemForm(null); };
+    bar.appendChild(add);
+    view.appendChild(bar);
+
+    const q = S.q.trim();
+    const catName = {};
+    S.cats.forEach(function (c) { catName[c.id] = c.name; });
+    const list = S.items.filter(function (i) { return !q || (i.name + ' ' + (i.description || '')).indexOf(q) > -1; });
+
+    if (!list.length) {
+      const p = el('p', '', 'مفيش أصناف. اضغط + تضيف أول صنف.');
+      p.style.color = 'var(--muted)'; p.style.textAlign = 'center'; p.style.padding = '24px 0';
+      view.appendChild(p);
+    }
+
+    list.forEach(function (it) {
+      const row = el('div', 'irow');
+      const th = el('div', 'thumb');
+      if (it.image_url) { const im = el('img'); im.src = it.image_url; th.appendChild(im); }
+      else { const e = el('div', 'ph-empty'); e.innerHTML = ICO.cup; th.appendChild(e); }
+      row.appendChild(th);
+
+      const info = el('div', 'info');
+      const b = el('b', '', it.name);
+      if (it.available === false) b.style.color = 'var(--muted)';
+      info.appendChild(b);
+      info.appendChild(el('span', '', money(it.price) + ' · ' + (catName[it.category_id] || 'بدون قسم')));
+      row.appendChild(info);
+
+      row.appendChild(switchEl(it.available !== false, async function (on) {
+        try { await API.update('items', { id: 'eq.' + it.id }, { available: on }); it.available = on; renderStats(); }
+        catch (e) { alert(e.message); }
+      }));
+
+      const acts = el('div', 'acts');
+      const ed = el('button', 'mini'); ed.innerHTML = ICO.pencil;
+      ed.onclick = function () { itemForm(it); };
+      const del = el('button', 'mini danger'); del.innerHTML = ICO.trash;
+      del.onclick = async function () {
+        if (!confirm('تحذف "' + it.name + '"؟')) return;
+        try { await API.remove('items', { id: 'eq.' + it.id }); S.items = S.items.filter(function (x) { return x.id !== it.id; }); renderItems(); renderStats(); }
+        catch (e) { alert(e.message); }
+      };
+      acts.appendChild(ed); acts.appendChild(del);
+      row.appendChild(acts);
+      view.appendChild(row);
+    });
+  }
+
+  function itemForm(item) {
+    const isNew = !item;
+    const d = Object.assign({ name: '', price: '', description: '', category_id: '', badge: '', featured: false, available: true, image_url: null }, item || {});
+    const w = el('div');
+    w.appendChild(sheetHead(isNew ? 'صنف جديد' : 'تعديل صنف'));
+
+    const up = el('div', 'upload');
+    const paint = function () {
+      up.innerHTML = '';
+      if (d.image_url) { const im = el('img'); im.src = d.image_url; up.appendChild(im); }
+      else up.innerHTML = ICO.cup;
+      const cam = el('div', 'cam');
+      cam.innerHTML = ICO.cam + '<span>الصورة</span>';
+      up.appendChild(cam);
+    };
+    paint();
+    const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none';
+    up.onclick = function () { file.click(); };
+    file.onchange = async function () {
+      if (!file.files[0]) return;
+      const cam = up.querySelector('.cam');
+      if (cam) cam.textContent = 'بيرفع...';
+      try {
+        d.image_url = await API.upload(file.files[0], S.tenant.id);
+        paint();
+      } catch (e) { alert(e.message); paint(); }
+    };
+    w.appendChild(up); w.appendChild(file);
+
+    const f1 = el('div', 'field'); f1.appendChild(el('label', '', 'اسم الصنف'));
+    const nIn = el('input'); nIn.value = d.name; nIn.placeholder = 'لاتيه ساخن';
+    nIn.oninput = function () { d.name = nIn.value; };
+    f1.appendChild(nIn); w.appendChild(f1);
+
+    const two = el('div', 'two');
+    const f2 = el('div', 'field'); f2.appendChild(el('label', '', 'السعر (ج.م)'));
+    const pIn = el('input'); pIn.type = 'number'; pIn.inputMode = 'decimal'; pIn.step = '0.5'; pIn.value = d.price;
+    pIn.oninput = function () { d.price = pIn.value; };
+    f2.appendChild(pIn); two.appendChild(f2);
+
+    const f3 = el('div', 'field'); f3.appendChild(el('label', '', 'القسم'));
+    const sel = el('select');
+    const o0 = el('option', '', 'بدون قسم'); o0.value = ''; sel.appendChild(o0);
+    S.cats.forEach(function (c) {
+      const o = el('option', '', c.name); o.value = c.id;
+      if (c.id === d.category_id) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = function () { d.category_id = sel.value || null; };
+    f3.appendChild(sel); two.appendChild(f3);
+    w.appendChild(two);
+
+    const f4 = el('div', 'field'); f4.appendChild(el('label', '', 'الوصف'));
+    const dIn = el('textarea'); dIn.value = d.description || ''; dIn.placeholder = 'إسبريسو مع حليب مبخّر';
+    dIn.oninput = function () { d.description = dIn.value; };
+    f4.appendChild(dIn); w.appendChild(f4);
+
+    const f5 = el('div', 'field'); f5.appendChild(el('label', '', 'الشارة'));
+    const seg = el('div', 'seg');
+    ['', 'الأكثر طلبًا', 'جديد', 'عرض'].forEach(function (b) {
+      const btn = el('button', (d.badge || '') === b ? 'on' : '', b || 'بدون');
+      btn.onclick = function () {
+        d.badge = b || null;
+        Array.prototype.forEach.call(seg.children, function (x) { x.classList.remove('on'); });
+        btn.classList.add('on');
+      };
+      seg.appendChild(btn);
+    });
+    f5.appendChild(seg); w.appendChild(f5);
+
+    const rowA = el('div', 'row');
+    rowA.appendChild(el('b', '', 'يظهر في «الأكثر طلبًا»'));
+    rowA.appendChild(switchEl(!!d.featured, function (on) { d.featured = on; }));
+    w.appendChild(rowA);
+    w.appendChild(el('div', 'sep'));
+    const rowB = el('div', 'row');
+    rowB.appendChild(el('b', '', 'متاح'));
+    rowB.appendChild(switchEl(d.available !== false, function (on) { d.available = on; }));
+    w.appendChild(rowB);
+
+    const save = el('button', 'btn accent');
+    save.style.cssText = 'width:100%;margin-top:12px';
+    save.textContent = 'حفظ الصنف';
+    save.onclick = async function () {
+      if (!d.name.trim()) { alert('اكتب اسم الصنف'); return; }
+      const patch = {
+        name: d.name.trim(),
+        price: Number(d.price) || 0,
+        description: d.description || null,
+        category_id: d.category_id || null,
+        badge: d.badge || null,
+        featured: !!d.featured,
+        available: d.available !== false,
+        image_url: d.image_url || null
+      };
+      save.disabled = true;
+      try {
+        if (isNew) {
+          patch.tenant_id = S.tenant.id;
+          patch.sort = S.items.length;
+          const r = await API.insert('items', patch);
+          S.items.push(r[0]);
+        } else {
+          await API.update('items', { id: 'eq.' + item.id }, patch);
+          Object.assign(item, patch);
+        }
+        closeSheet(); renderItems(); renderStats();
+      } catch (e) { alert(e.message); save.disabled = false; }
+    };
+    w.appendChild(save);
+    openSheet(w);
+  }
+
+  /* ---------------- categories ---------------- */
+  function renderCats() {
+    const view = $('view');
+    view.innerHTML = '';
+
+    const addRow = el('div');
+    addRow.style.cssText = 'display:flex;gap:8px;margin-bottom:14px';
+    const inp = el('input');
+    inp.placeholder = 'اسم القسم الجديد';
+    inp.style.cssText = 'flex:1;background:#fff;border:1.5px solid var(--sand);border-radius:14px;padding:12px 14px;outline:0';
+    const btn = el('button', 'btn accent sm', 'إضافة');
+    btn.onclick = async function () {
+      const name = inp.value.trim();
+      if (!name) return;
+      btn.disabled = true;
+      try {
+        const r = await API.insert('categories', { tenant_id: S.tenant.id, name: name, sort: S.cats.length });
+        S.cats.push(r[0]); inp.value = ''; renderCats(); renderStats();
+      } catch (e) { alert(e.message); btn.disabled = false; }
+    };
+    addRow.appendChild(inp); addRow.appendChild(btn);
+    view.appendChild(addRow);
+
+    if (!S.cats.length) {
+      const p = el('p', '', 'مفيش أقسام لسه.');
+      p.style.color = 'var(--muted)'; p.style.textAlign = 'center'; p.style.padding = '20px 0';
+      view.appendChild(p);
+    }
+
+    S.cats.forEach(function (c) {
+      const n = S.items.filter(function (i) { return i.category_id === c.id; }).length;
+      const row = el('div', 'irow');
+      const info = el('div', 'info');
+      info.appendChild(el('b', '', c.name));
+      info.appendChild(el('span', '', n + ' صنف'));
+      row.appendChild(info);
+      const acts = el('div', 'acts');
+      const ed = el('button', 'mini'); ed.innerHTML = ICO.pencil;
+      ed.onclick = async function () {
+        const v = prompt('اسم القسم', c.name);
+        if (!v || v === c.name) return;
+        try { await API.update('categories', { id: 'eq.' + c.id }, { name: v.trim() }); c.name = v.trim(); renderCats(); }
+        catch (e) { alert(e.message); }
+      };
+      const del = el('button', 'mini danger'); del.innerHTML = ICO.trash;
+      del.onclick = async function () {
+        if (!confirm('تحذف قسم "' + c.name + '"? الأصناف هتفضل موجودة من غير قسم.')) return;
+        try {
+          await API.remove('categories', { id: 'eq.' + c.id });
+          S.cats = S.cats.filter(function (x) { return x.id !== c.id; });
+          renderCats(); renderStats();
+        } catch (e) { alert(e.message); }
+      };
+      acts.appendChild(ed); acts.appendChild(del);
+      row.appendChild(acts);
+      view.appendChild(row);
+    });
+  }
+
+  /* ---------------- settings ---------------- */
+  function renderSettings() {
+    const view = $('view');
+    view.innerHTML = '';
+    S.draft = {
+      theme: S.tenant.theme || 'caramel',
+      brand_color: S.tenant.brand_color || '',
+      ordering_enabled: S.tenant.ordering_enabled !== false,
+      phone: S.tenant.phone || '',
+      whatsapp: S.tenant.whatsapp || '',
+      address: S.tenant.address || '',
+      logo_url: S.tenant.logo_url || ''
+    };
+
+    view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:4px 0 10px';
+
+    const grid = el('div', 'themes');
+    THEME.list.forEach(function (t) {
+      const b = el('button', 'theme' + (S.draft.theme === t.id && !S.draft.brand_color ? ' on' : ''));
+      const pv = el('div', 'prev');
+      pv.style.background = t.bg;
+      const head = el('div');
+      head.style.cssText = 'position:absolute;inset:0 0 auto 0;height:22px;background:' + t.p + ';border-radius:10px 10px 0 0';
+      pv.style.position = 'relative';
+      pv.appendChild(head);
+      const bar1 = el('b'); bar1.style.background = t.p; pv.appendChild(bar1);
+      const dot = el('i'); dot.style.background = t.a; pv.appendChild(dot);
+      b.appendChild(pv);
+      b.appendChild(el('span', '', t.name));
+      b.onclick = function () {
+        S.draft.theme = t.id;
+        S.draft.brand_color = '';
+        renderSettings();
+        THEME.apply(t.id, '');
+      };
+      grid.appendChild(b);
+    });
+    view.appendChild(grid);
+
+    const cf = el('div', 'field');
+    cf.appendChild(el('label', '', 'لون مخصص (يغلب السمة)'));
+    const crow = el('div', 'colorrow');
+    const ci = el('input'); ci.type = 'color'; ci.value = S.draft.brand_color || THEME.palette(S.draft.theme, '').primary;
+    const sp = el('span', 'mono', S.draft.brand_color || 'مفيش');
+    ci.oninput = function () { S.draft.brand_color = ci.value; sp.textContent = ci.value; THEME.apply(S.draft.theme, ci.value); };
+    const clr = el('button', 'mini');
+    clr.innerHTML = ICO.close;
+    clr.onclick = function () { S.draft.brand_color = ''; renderSettings(); THEME.apply(S.draft.theme, ''); };
+    crow.appendChild(ci); crow.appendChild(sp); crow.appendChild(clr);
+    cf.appendChild(crow);
+    view.appendChild(cf);
+
+    view.appendChild(el('h2', '', 'الطلب')).style.cssText = 'font-size:17px;margin:18px 0 10px';
+    const seg = el('div', 'seg');
+    ['الطلب متاح', 'تصفح بس'].forEach(function (label, idx) {
+      const on = (idx === 0) === S.draft.ordering_enabled;
+      const b = el('button', on ? 'on' : '', label);
+      b.onclick = function () {
+        S.draft.ordering_enabled = idx === 0;
+        Array.prototype.forEach.call(seg.children, function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      };
+      seg.appendChild(b);
+    });
+    view.appendChild(seg);
+    const hint = el('p', '', 'لو «تصفح بس»: مفيش سلة ولا أزرار طلب في المنيو، بس الصور والأسعار وزرار الاتصال.');
+    hint.style.cssText = 'color:var(--muted);font-size:12.5px;margin:8px 2px 0';
+    view.appendChild(hint);
+
+    view.appendChild(el('h2', '', 'بيانات الكافيه')).style.cssText = 'font-size:17px;margin:18px 0 10px';
+
+    const lg = el('div', 'field');
+    lg.appendChild(el('label', '', 'اللوجو'));
+    const lbox = el('div', 'upload');
+    const paintLogo = function () {
+      lbox.innerHTML = '';
+      if (S.draft.logo_url) { const im = el('img'); im.src = S.draft.logo_url; lbox.appendChild(im); }
+      else lbox.innerHTML = '<span style="color:var(--muted);font-size:13px">مفيش لوجو</span>';
+      const cam = el('div', 'cam'); cam.innerHTML = ICO.cam + '<span>تغيير</span>';
+      lbox.appendChild(cam);
+    };
+    paintLogo();
+    const lf = el('input'); lf.type = 'file'; lf.accept = 'image/*'; lf.style.display = 'none';
+    lbox.onclick = function () { lf.click(); };
+    lf.onchange = async function () {
+      if (!lf.files[0]) return;
+      try { S.draft.logo_url = await API.upload(lf.files[0], S.tenant.id); paintLogo(); }
+      catch (e) { alert(e.message); }
+    };
+    lg.appendChild(lbox); lg.appendChild(lf);
+    view.appendChild(lg);
+
+    [['phone', 'تليفون', '01000000000'], ['whatsapp', 'واتساب', '201000000000'], ['address', 'العنوان', 'القاهرة الجديدة']].forEach(function (f) {
+      const box = el('div', 'field');
+      box.appendChild(el('label', '', f[1]));
+      const i = el('input'); i.value = S.draft[f[0]]; i.placeholder = f[2];
+      i.oninput = function () { S.draft[f[0]] = i.value; };
+      box.appendChild(i);
+      view.appendChild(box);
+    });
+
+    const save = el('button', 'btn accent');
+    save.style.cssText = 'width:100%;margin:16px 0 8px';
+    save.textContent = 'حفظ الإعدادات';
+    save.onclick = async function () {
+      save.disabled = true;
+      const patch = {
+        theme: S.draft.theme,
+        brand_color: S.draft.brand_color || null,
+        ordering_enabled: !!S.draft.ordering_enabled,
+        phone: S.draft.phone || null,
+        whatsapp: S.draft.whatsapp || null,
+        address: S.draft.address || null,
+        logo_url: S.draft.logo_url || null
+      };
+      try {
+        await API.update('tenants', { id: 'eq.' + S.tenant.id }, patch);
+        Object.assign(S.tenant, patch);
+        THEME.apply(S.tenant.theme, S.tenant.brand_color);
+        alert('اتحفظ.');
+      } catch (e) { alert(e.message); }
+      save.disabled = false;
+    };
+    view.appendChild(save);
+  }
+
+  boot();
+})();

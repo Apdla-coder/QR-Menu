@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="tcolor" content="#452449">
+<title>لوحة التحكم</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<section id="auth" class="auth hide">
+  <div class="card">
+    <div class="logo" style="color:var(--primary);text-shadow:none;margin-bottom:10px">smile</div>
+    <h1 id="authTitle">دخول صاحب الكافيه</h1>
+    <p class="muted" id="authSub">اكتب الإيميل والباسورد بتوعك.</p>
+    <div id="authMsg"></div>
+    <div class="field"><label>الإيميل</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@mail.com"></div>
+    <div class="field"><label>الباسورد</label><input id="password" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <button class="btn primary" id="doLogin" style="width:100%;margin-top:6px">دخول</button>
+    <button class="btn" id="toggleMode" style="width:100%;margin-top:8px;background:transparent;color:var(--primary);font-weight:700">أول مرة؟ اعمل حساب</button>
+  </div>
+</section>
+
+<section id="picker" class="wrap hide" style="padding-top:20px">
+  <h2 style="font-size:20px;margin:0 0 4px">اختار كافيه</h2>
+  <p style="color:var(--muted);font-size:13px;margin:0 0 14px">انت سوبر أدمن. اختار كافيه تدير منيوه.</p>
+  <div id="pickerList"></div>
+  <button class="btn" id="toSuper" style="width:100%;margin-top:10px">لوحة المنصة</button>
+</section>
+
+<section id="app" class="hide">
+  <div class="topbar">
+    <div class="hdr-top">
+      <div style="min-width:0">
+        <div class="t1" id="tname">—</div>
+        <div class="t2" id="tmeta"></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="ibtn" id="openMenu" aria-label="افتح المنيو">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+        </button>
+        <button class="ibtn" id="logout" aria-label="خروج">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="wrap">
+    <div class="tabs" id="tabs">
+      <button data-v="items" class="on">الأصناف</button>
+      <button data-v="cats">الأقسام</button>
+      <button data-v="settings">الإعدادات</button>
+    </div>
+    <div id="view"></div>
+  </div>
+</section>
+
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-in" id="sheetIn"></div></div>
+
+<script src="assets/config.js"></script>
+<script src="assets/api.js"></script>
+<script src="assets/theme.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>
