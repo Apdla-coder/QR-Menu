@@ -1,6 +1,6 @@
-# smile-menu
+# Menuly
 
-منيو إلكتروني بكيو ار، منصة واحدة لكذا كافيه.
+منيو إلكتروني بكيو ار، منصة واحدة لكذا كافيه. (اسم مؤقت — الريبو اسمه `smile-menu`.)
 
 كل كافيه له صفحة منيو خاصة، وأصنافه وصوره وسمته. الكيو ار بيفتح منيو الكافيه ده بس، وكل ترابيزة ليها لينك لوحدها.
 
@@ -52,4 +52,4 @@ Settings ← Pages ← Source: **Deploy from a branch** ← Branch: **main** / *
 
 ## English
 
-Multi-tenant QR menu platform: one static site, many cafés. Public menu per café by slug, an owner dashboard, and a super-admin dashboard with QR generation. Static HTML/CSS/JS, Supabase for data, auth, and image storage. See `db/setup.sql` for schema, RLS policies, and functions.
+Menuly — multi-tenant QR menu platform: one static site, many cafés. Public menu per café by slug, an owner dashboard, and a super-admin dashboard with QR generation. Static HTML/CSS/JS, Supabase for data, auth, and image storage. See `db/setup.sql` for schema, RLS policies, and functions.
