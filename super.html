@@ -46,6 +46,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
     </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="btn sm" id="printAllBtn" style="flex:1;background:#fff;border:1.5px solid var(--sand);color:var(--primary);font-weight:800">
+        طباعة كيو ار كل الكافيهات مرة واحدة
+      </button>
+    </div>
     <div id="list"></div>
   </div>
 
@@ -56,7 +61,7 @@
       </button>
       <h2 style="font-size:18px;margin:0" id="qrTitle">كيو ار</h2>
     </div>
-    <div class="noprint" style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+    <div class="noprint" id="qrTools" style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
       <label style="font-size:13px;color:var(--muted)">عدد الترابيزات</label>
       <input id="nTables" type="number" min="1" max="40" value="6" style="width:70px;background:#fff;border:1.5px solid var(--sand);border-radius:10px;padding:8px;text-align:center">
       <button class="btn accent sm" id="printBtn">طباعة</button>

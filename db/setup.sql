@@ -1,7 +1,7 @@
--- SMILE menu platform - schema, RLS, functions, seed
--- run once in the Supabase SQL editor
+-- Tably - schema, RLS, functions, seed
+-- run in the Supabase SQL editor (safe to run again)
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------- tables ----------
 create table if not exists public.tenants (
@@ -120,7 +120,8 @@ create policy categories_public_read on public.categories for select
 
 drop policy if exists categories_owner_write on public.categories;
 create policy categories_owner_write on public.categories for all to authenticated
-  using (tenant_id = public.my_tenant_id()) with check (tenant_id = public.my_tenant_id());
+  using (tenant_id = public.my_tenant_id() or public.is_super())
+  with check (tenant_id = public.my_tenant_id() or public.is_super());
 
 drop policy if exists items_public_read on public.items;
 create policy items_public_read on public.items for select
@@ -128,7 +129,8 @@ create policy items_public_read on public.items for select
 
 drop policy if exists items_owner_write on public.items;
 create policy items_owner_write on public.items for all to authenticated
-  using (tenant_id = public.my_tenant_id()) with check (tenant_id = public.my_tenant_id());
+  using (tenant_id = public.my_tenant_id() or public.is_super())
+  with check (tenant_id = public.my_tenant_id() or public.is_super());
 
 drop policy if exists tables_public_read on public.tables;
 create policy tables_public_read on public.tables for select
@@ -136,7 +138,8 @@ create policy tables_public_read on public.tables for select
 
 drop policy if exists tables_owner_write on public.tables;
 create policy tables_owner_write on public.tables for all to authenticated
-  using (tenant_id = public.my_tenant_id()) with check (tenant_id = public.my_tenant_id());
+  using (tenant_id = public.my_tenant_id() or public.is_super())
+  with check (tenant_id = public.my_tenant_id() or public.is_super());
 
 -- owners may only change their own brand columns
 revoke insert, delete on public.tenants from authenticated;

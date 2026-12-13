@@ -64,7 +64,8 @@
 
   const API = {
     session: function () { return store.get(); },
-    signOut: function () { store.set(null); location.href = 'admin.html'; },
+    signOut: function () { store.set(null); location.href = 'index.html'; },
+    clear: function () { store.set(null); },
 
     async login(email, password) {
       const data = await raw('/auth/v1/token?grant_type=password', { method: 'POST', json: { email: email, password: password } });
@@ -80,6 +81,10 @@
         return { session: true };
       }
       return { session: false };
+    },
+
+    async recover(email) {
+      return raw('/auth/v1/recover', { method: 'POST', json: { email: email } });
     },
 
     async profile() {

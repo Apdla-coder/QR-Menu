@@ -4,23 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#452449">
-<title>Tably</title>
+<title>Tably — دخول</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:0}
-  .box{text-align:center;padding:34px 24px;max-width:420px;margin:auto}
-  .box .logo{font-size:44px;color:var(--primary);text-shadow:none;margin-bottom:10px}
-  .box p{color:var(--muted);font-size:14px;margin:0 0 22px}
-  .box .btn{display:inline-flex;text-decoration:none;padding:0 26px;height:52px}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:22px 16px}
+  .box{width:100%;max-width:420px}
+  .brand{text-align:center;margin-bottom:18px}
+  .brand .logo{font-size:42px;color:var(--primary);text-shadow:none;line-height:1}
+  .brand p{color:var(--muted);font-size:13.5px;margin:8px 0 0}
+  .note{margin:16px auto 0;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8;max-width:340px}
 </style>
 </head>
 <body>
   <div class="box">
-    <div class="logo">Tably</div>
-    <p>منيو الكافيه بيفتح من الكيو ار اللي على الترابيزة.</p>
-    <a class="btn primary" href="menu.html?c=demo">منيو الكافيه التجريبي</a>
-    <p style="margin:26px 0 0;font-size:12.5px;letter-spacing:.5px">Tably</p>
+    <div class="brand">
+      <div class="logo">Tably</div>
+      <p>منيو الكافيه على الترابيزة</p>
+    </div>
+
+    <div class="card">
+      <h1 id="authTitle" style="font-size:20px;margin:0 0 4px">دخول</h1>
+      <p class="muted" id="authSub" style="margin:0 0 12px;font-size:13px">إيميلك وباسوردك.</p>
+      <div id="authMsg"></div>
+      <div class="field">
+        <label>الإيميل</label>
+        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@mail.com" dir="ltr">
+      </div>
+      <div class="field">
+        <label>الباسورد</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" dir="ltr">
+      </div>
+      <button class="btn primary" id="doLogin" style="width:100%;margin-top:6px">دخول</button>
+      <button class="btn" id="toggleMode" style="width:100%;margin-top:8px;background:transparent;color:var(--primary);font-weight:700">أول مرة؟ اعمل حساب</button>
+      <button class="btn" id="forgot" style="width:100%;margin-top:4px;background:transparent;color:var(--muted);font-weight:600;font-size:13px">نسيت الباسورد؟</button>
+    </div>
+
+    <p class="note">العميل مش محتاج حساب: بيمسح الكيو ار اللي على الترابيزة والمنيو بيفتح لوحده.</p>
   </div>
+
+<script src="assets/config.js"></script>
+<script src="assets/api.js"></script>
+<script src="assets/login.js"></script>
 </body>
 </html>

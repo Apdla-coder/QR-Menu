@@ -1,7 +1,7 @@
 /* café owner dashboard */
 (function () {
   const $ = function (id) { return document.getElementById(id); };
-  const S = { profile: null, tenant: null, cats: [], items: [], view: 'items', q: '', draft: null, authMode: 'login' };
+  const S = { profile: null, tenant: null, cats: [], items: [], tables: [], view: 'items', q: '', draft: null, authMode: 'login' };
 
   const ICO = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -9,7 +9,9 @@
     pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>',
     cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-    cup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M7 3v3M11 3v3"/></svg>'
+    cup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M7 3v3M11 3v3"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>'
   };
 
   function el(tag, cls, text) {
@@ -121,6 +123,7 @@
     THEME.apply(S.tenant.theme, S.tenant.brand_color);
     $('tname').textContent = S.tenant.name;
     $('tmeta').textContent = S.tenant.address || 'منيو الكافيه';
+    if (S.tenant.logo_url) { $('tlogo').src = S.tenant.logo_url; $('tlogo').classList.remove('hide'); }
     $('openMenu').onclick = function () { window.open('menu.html?c=' + S.tenant.slug, '_blank'); };
     $('logout').onclick = function () { API.signOut(); };
     await loadData();
@@ -152,14 +155,32 @@
     } catch (e) { list.textContent = 'حصلت مشكلة في التحميل.'; }
   }
 
+  function bySort(a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); }
+  function tNum(t) { const m = String(t.code || '').match(/\d+/); return m ? Number(m[0]) : 0; }
+
   async function loadData() {
-    const [cats, items] = await Promise.all([
+    const [cats, items, tables] = await Promise.all([
       API.select('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' }),
-      API.select('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' })
+      API.select('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' }),
+      API.select('tables', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'code.asc' })
     ]);
-    S.cats = cats || [];
-    S.items = items || [];
+    S.cats = (cats || []).slice().sort(bySort);
+    S.items = (items || []).slice().sort(bySort);
+    S.tables = tables || [];
     renderStats();
+  }
+
+  /* keep the table count in sync with the tables table (used by the QR printer) */
+  async function syncTables(n) {
+    n = Math.max(1, Math.min(60, n));
+    const have = (S.tables || []).slice().sort(function (a, b) { return tNum(a) - tNum(b); });
+    for (let i = have.length - 1; i >= n; i--) {
+      await API.remove('tables', { id: 'eq.' + have[i].id });
+    }
+    for (let i = have.length; i < n; i++) {
+      await API.insert('tables', { tenant_id: S.tenant.id, code: 'T' + (i + 1), label: 'ترابيزة ' + (i + 1) });
+    }
+    S.tables = await API.select('tables', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'code.asc' });
   }
 
   function renderStats() {
@@ -211,48 +232,89 @@
     view.appendChild(bar);
 
     const q = S.q.trim();
-    const catName = {};
-    S.cats.forEach(function (c) { catName[c.id] = c.name; });
-    const list = S.items.filter(function (i) { return !q || (i.name + ' ' + (i.description || '')).indexOf(q) > -1; });
+    const match = S.items.filter(function (i) { return !q || (i.name + ' ' + (i.description || '')).indexOf(q) > -1; });
+    const groups = S.cats.slice().sort(bySort).map(function (c) {
+      return { name: c.name, items: match.filter(function (i) { return i.category_id === c.id; }) };
+    });
+    const orphan = match.filter(function (i) {
+      return !i.category_id || !S.cats.some(function (c) { return c.id === i.category_id; });
+    });
+    if (orphan.length) groups.push({ name: 'بدون قسم', items: orphan });
 
-    if (!list.length) {
-      const p = el('p', '', 'مفيش أصناف. اضغط + تضيف أول صنف.');
+    if (!match.length) {
+      const p = el('p', '', q ? 'مفيش نتايج للبحث.' : 'مفيش أصناف. اضغط + تضيف أول صنف.');
       p.style.color = 'var(--muted)'; p.style.textAlign = 'center'; p.style.padding = '24px 0';
       view.appendChild(p);
+      return;
     }
 
-    list.forEach(function (it) {
-      const row = el('div', 'irow');
-      const th = el('div', 'thumb');
-      if (it.image_url) { const im = el('img'); im.src = it.image_url; th.appendChild(im); }
-      else { const e = el('div', 'ph-empty'); e.innerHTML = ICO.cup; th.appendChild(e); }
-      row.appendChild(th);
+    groups.forEach(function (g) {
+      if (q && !g.items.length) return;
+      const head = el('div', 'ghead');
+      head.appendChild(el('b', '', g.name));
+      head.appendChild(el('span', '', g.items.length + ' صنف'));
+      view.appendChild(head);
+      if (!g.items.length) {
+        const e = el('p', '', 'مفيش أصناف في القسم ده لسه.');
+        e.style.cssText = 'color:var(--muted);font-size:12.5px;padding:0 4px 8px';
+        view.appendChild(e);
+        return;
+      }
+      g.items.forEach(function (it, idx) {
+        const row = el('div', 'irow');
+        const th = el('div', 'thumb');
+        if (it.image_url) { const im = el('img'); im.src = it.image_url; th.appendChild(im); }
+        else { const e = el('div', 'ph-empty'); e.innerHTML = ICO.cup; th.appendChild(e); }
+        row.appendChild(th);
 
-      const info = el('div', 'info');
-      const b = el('b', '', it.name);
-      if (it.available === false) b.style.color = 'var(--muted)';
-      info.appendChild(b);
-      info.appendChild(el('span', '', money(it.price) + ' · ' + (catName[it.category_id] || 'بدون قسم')));
-      row.appendChild(info);
+        const info = el('div', 'info');
+        const b = el('b', '', it.name);
+        if (it.available === false) b.style.color = 'var(--muted)';
+        info.appendChild(b);
+        info.appendChild(el('span', '', money(it.price)));
+        row.appendChild(info);
 
-      row.appendChild(switchEl(it.available !== false, async function (on) {
-        try { await API.update('items', { id: 'eq.' + it.id }, { available: on }); it.available = on; renderStats(); }
-        catch (e) { alert(e.message); }
-      }));
+        row.appendChild(switchEl(it.available !== false, async function (on) {
+          try { await API.update('items', { id: 'eq.' + it.id }, { available: on }); it.available = on; renderStats(); }
+          catch (e) { alert(e.message); }
+        }));
 
-      const acts = el('div', 'acts');
-      const ed = el('button', 'mini'); ed.innerHTML = ICO.pencil;
-      ed.onclick = function () { itemForm(it); };
-      const del = el('button', 'mini danger'); del.innerHTML = ICO.trash;
-      del.onclick = async function () {
-        if (!confirm('تحذف "' + it.name + '"؟')) return;
-        try { await API.remove('items', { id: 'eq.' + it.id }); S.items = S.items.filter(function (x) { return x.id !== it.id; }); renderItems(); renderStats(); }
-        catch (e) { alert(e.message); }
-      };
-      acts.appendChild(ed); acts.appendChild(del);
-      row.appendChild(acts);
-      view.appendChild(row);
+        const acts = el('div', 'acts acts2');
+        const up = el('button', 'mini'); up.innerHTML = ICO.up; up.disabled = idx === 0;
+        up.title = 'فوق';
+        up.onclick = function () { moveRow(g.items, idx, -1); };
+        const dn = el('button', 'mini'); dn.innerHTML = ICO.down; dn.disabled = idx === g.items.length - 1;
+        dn.title = 'تحت';
+        dn.onclick = function () { moveRow(g.items, idx, 1); };
+        const ed = el('button', 'mini'); ed.innerHTML = ICO.pencil;
+        ed.onclick = function () { itemForm(it); };
+        const del = el('button', 'mini danger'); del.innerHTML = ICO.trash;
+        del.onclick = async function () {
+          if (!confirm('تحذف "' + it.name + '"؟')) return;
+          try { await API.remove('items', { id: 'eq.' + it.id }); S.items = S.items.filter(function (x) { return x.id !== it.id; }); renderItems(); renderStats(); }
+          catch (e) { alert(e.message); }
+        };
+        acts.appendChild(up); acts.appendChild(dn); acts.appendChild(ed); acts.appendChild(del);
+        row.appendChild(acts);
+        view.appendChild(row);
+      });
     });
+  }
+
+  /* move a row inside its own group and persist the new order */
+  async function moveRow(list, idx, dir) {
+    const arr = list.slice();
+    const j = idx + dir;
+    if (j < 0 || j >= arr.length) return;
+    const t = arr[idx]; arr[idx] = arr[j]; arr[j] = t;
+    try {
+      for (let k = 0; k < arr.length; k++) {
+        if (Number(arr[k].sort) !== k) await API.update('items', { id: 'eq.' + arr[k].id }, { sort: k });
+        arr[k].sort = k;
+      }
+      S.items = S.items.slice().sort(bySort);
+      renderItems();
+    } catch (e) { alert(e.message); }
   }
 
   function itemForm(item) {
@@ -354,13 +416,15 @@
       try {
         if (isNew) {
           patch.tenant_id = S.tenant.id;
-          patch.sort = S.items.length;
+          const same = S.items.filter(function (x) { return (x.category_id || null) === (patch.category_id || null); });
+          patch.sort = same.length;
           const r = await API.insert('items', patch);
           S.items.push(r[0]);
         } else {
           await API.update('items', { id: 'eq.' + item.id }, patch);
           Object.assign(item, patch);
         }
+        S.items = S.items.slice().sort(bySort);
         closeSheet(); renderItems(); renderStats();
       } catch (e) { alert(e.message); save.disabled = false; }
     };
@@ -385,19 +449,21 @@
       btn.disabled = true;
       try {
         const r = await API.insert('categories', { tenant_id: S.tenant.id, name: name, sort: S.cats.length });
-        S.cats.push(r[0]); inp.value = ''; renderCats(); renderStats();
+        S.cats.push(r[0]); S.cats = S.cats.slice().sort(bySort);
+        inp.value = ''; renderCats(); renderStats();
       } catch (e) { alert(e.message); btn.disabled = false; }
     };
     addRow.appendChild(inp); addRow.appendChild(btn);
     view.appendChild(addRow);
 
     if (!S.cats.length) {
-      const p = el('p', '', 'مفيش أقسام لسه.');
+      const p = el('p', '', 'مفيش أقسام لسه. اكتب اسم القسم فوق واضغط إضافة.');
       p.style.color = 'var(--muted)'; p.style.textAlign = 'center'; p.style.padding = '20px 0';
       view.appendChild(p);
     }
 
-    S.cats.forEach(function (c) {
+    const list = S.cats.slice().sort(bySort);
+    list.forEach(function (c, idx) {
       const n = S.items.filter(function (i) { return i.category_id === c.id; }).length;
       const row = el('div', 'irow');
       const info = el('div', 'info');
@@ -405,26 +471,45 @@
       info.appendChild(el('span', '', n + ' صنف'));
       row.appendChild(info);
       const acts = el('div', 'acts');
+      const up = el('button', 'mini'); up.innerHTML = ICO.up; up.disabled = idx === 0;
+      up.onclick = function () { moveCat(list, idx, -1); };
+      const dn = el('button', 'mini'); dn.innerHTML = ICO.down; dn.disabled = idx === list.length - 1;
+      dn.onclick = function () { moveCat(list, idx, 1); };
       const ed = el('button', 'mini'); ed.innerHTML = ICO.pencil;
       ed.onclick = async function () {
         const v = prompt('اسم القسم', c.name);
-        if (!v || v === c.name) return;
+        if (!v || v.trim() === c.name) return;
         try { await API.update('categories', { id: 'eq.' + c.id }, { name: v.trim() }); c.name = v.trim(); renderCats(); }
         catch (e) { alert(e.message); }
       };
       const del = el('button', 'mini danger'); del.innerHTML = ICO.trash;
       del.onclick = async function () {
-        if (!confirm('تحذف قسم "' + c.name + '"? الأصناف هتفضل موجودة من غير قسم.')) return;
+        if (!confirm('تحذف قسم "' + c.name + '"؟ الأصناف هتفضل موجودة من غير قسم.')) return;
         try {
           await API.remove('categories', { id: 'eq.' + c.id });
           S.cats = S.cats.filter(function (x) { return x.id !== c.id; });
           renderCats(); renderStats();
         } catch (e) { alert(e.message); }
       };
-      acts.appendChild(ed); acts.appendChild(del);
+      acts.appendChild(up); acts.appendChild(dn); acts.appendChild(ed); acts.appendChild(del);
       row.appendChild(acts);
       view.appendChild(row);
     });
+  }
+
+  async function moveCat(list, idx, dir) {
+    const arr = list.slice();
+    const j = idx + dir;
+    if (j < 0 || j >= arr.length) return;
+    const t = arr[idx]; arr[idx] = arr[j]; arr[j] = t;
+    try {
+      for (let k = 0; k < arr.length; k++) {
+        if (Number(arr[k].sort) !== k) await API.update('categories', { id: 'eq.' + arr[k].id }, { sort: k });
+        arr[k].sort = k;
+      }
+      S.cats = arr;
+      renderCats();
+    } catch (e) { alert(e.message); }
   }
 
   /* ---------------- settings ---------------- */
@@ -438,7 +523,8 @@
       phone: S.tenant.phone || '',
       whatsapp: S.tenant.whatsapp || '',
       address: S.tenant.address || '',
-      logo_url: S.tenant.logo_url || ''
+      logo_url: S.tenant.logo_url || '',
+      tables: S.tables.length || 6
     };
 
     view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:4px 0 10px';
@@ -528,6 +614,41 @@
       view.appendChild(box);
     });
 
+    view.appendChild(el('h2', '', 'الترابيزات')).style.cssText = 'font-size:17px;margin:18px 0 10px';
+    const tf = el('div', 'field');
+    tf.appendChild(el('label', '', 'عدد الترابيزات'));
+    const tIn = el('input');
+    tIn.type = 'number'; tIn.inputMode = 'numeric'; tIn.min = '1'; tIn.max = '60';
+    tIn.value = S.draft.tables;
+    tIn.oninput = function () { S.draft.tables = tIn.value; };
+    tf.appendChild(tIn);
+    const th = el('p', '', 'الكيو ار بيتولد لكل ترابيزة بالرقم ده، وكل ترابيزة ليها لينك لوحدها.');
+    th.style.cssText = 'color:var(--muted);font-size:12.5px;margin:6px 2px 0';
+    tf.appendChild(th);
+    view.appendChild(tf);
+
+    view.appendChild(el('h2', '', 'لينك المنيو')).style.cssText = 'font-size:17px;margin:18px 0 10px';
+    const mf = el('div', 'field');
+    const murl = new URL('menu.html?c=' + S.tenant.slug, location.href).toString();
+    const mrow = el('div');
+    mrow.style.cssText = 'display:flex;gap:8px;align-items:center';
+    const mIn = el('input');
+    mIn.value = murl; mIn.dir = 'ltr'; mIn.readOnly = true;
+    mIn.style.cssText = 'flex:1;font-size:12.5px';
+    const cp = el('button', 'btn accent sm', 'نسخ');
+    cp.onclick = async function () {
+      try { await navigator.clipboard.writeText(murl); }
+      catch (e) { mIn.select(); try { document.execCommand('copy'); } catch (e2) { } }
+      cp.textContent = 'اتنسخ';
+      setTimeout(function () { cp.textContent = 'نسخ'; }, 1500);
+    };
+    mrow.appendChild(mIn); mrow.appendChild(cp);
+    mf.appendChild(mrow);
+    const mh = el('p', '', 'ده لينك المنيو من غير رقم ترابيزة. الكيو ار لكل ترابيزة بيتطبع من لوحة المنصة.');
+    mh.style.cssText = 'color:var(--muted);font-size:12.5px;margin:6px 2px 0';
+    mf.appendChild(mh);
+    view.appendChild(mf);
+
     const save = el('button', 'btn accent');
     save.style.cssText = 'width:100%;margin:16px 0 8px';
     save.textContent = 'حفظ الإعدادات';
@@ -546,6 +667,7 @@
         await API.update('tenants', { id: 'eq.' + S.tenant.id }, patch);
         Object.assign(S.tenant, patch);
         THEME.apply(S.tenant.theme, S.tenant.brand_color);
+        await syncTables(Number(S.draft.tables) || 6);
         alert('اتحفظ.');
       } catch (e) { alert(e.message); }
       save.disabled = false;

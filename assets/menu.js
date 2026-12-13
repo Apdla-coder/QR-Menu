@@ -315,7 +315,14 @@
       }
       THEME.apply(S.tenant.theme, S.tenant.brand_color);
       document.getElementById('tcolor').setAttribute('content', THEME.palette(S.tenant.theme, S.tenant.brand_color).primary);
-      $('logo').textContent = S.tenant.name;
+      if (S.tenant.logo_url) {
+        const lg = document.createElement('img');
+        lg.src = S.tenant.logo_url; lg.alt = S.tenant.name;
+        $('logo').textContent = '';
+        $('logo').appendChild(lg);
+      } else {
+        $('logo').textContent = S.tenant.name;
+      }
       $('sub').textContent = S.tenant.address || 'قهوة ومشروبات وحلويات';
       const cats = await API.select('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
       const items = await API.select('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });

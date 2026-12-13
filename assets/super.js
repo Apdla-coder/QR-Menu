@@ -1,7 +1,7 @@
 /* platform super admin */
 (function () {
   const $ = function (id) { return document.getElementById(id); };
-  const S = { profile: null, tenants: [], counts: {}, q: '', qrTenant: null, authMode: 'login' };
+  const S = { profile: null, tenants: [], counts: {}, tablesBy: {}, q: '', qrTenant: null, authMode: 'login' };
 
   const ICO = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -89,20 +89,27 @@
     $('logout').onclick = function () { API.signOut(); };
     $('addBtn').onclick = function () { tenantForm(null); };
     $('q').oninput = function (e) { S.q = e.target.value; renderList(); };
-    $('qrBack').onclick = function () { $('qrView').classList.add('hide'); $('mainView').classList.remove('hide'); };
+    $('qrBack').onclick = function () {
+      $('qrView').classList.add('hide'); $('mainView').classList.remove('hide');
+      $('qrTools').style.display = '';
+    };
     $('printBtn').onclick = function () { window.print(); };
+    $('printAllBtn').onclick = function () { printAll(); };
     $('nTables').onchange = function () { if (S.qrTenant) renderQR(); };
     await load();
   }
 
   async function load() {
-    const [t, items] = await Promise.all([
+    const [t, items, tables] = await Promise.all([
       API.select('tenants', { select: '*', order: 'created_at.asc' }),
-      API.select('items', { select: 'id,tenant_id' })
+      API.select('items', { select: 'id,tenant_id' }),
+      API.select('tables', { select: 'tenant_id,code' })
     ]);
     S.tenants = t || [];
     S.counts = {};
     (items || []).forEach(function (i) { S.counts[i.tenant_id] = (S.counts[i.tenant_id] || 0) + 1; });
+    S.tablesBy = {};
+    (tables || []).forEach(function (x) { S.tablesBy[x.tenant_id] = (S.tablesBy[x.tenant_id] || 0) + 1; });
     renderStats(); renderList();
   }
 
@@ -236,6 +243,42 @@
       d._ownerPass = '';
       oi.oninput = function () { d._ownerEmail = oi.value.trim(); };
       pi.oninput = function () { d._ownerPass = pi.value; };
+    } else {
+      const sec = el('div');
+      sec.style.cssText = 'margin-top:18px;border-top:1px solid var(--sand);padding-top:12px';
+      sec.appendChild(el('h2', '', 'حساب صاحب الكافيه')).style.cssText = 'font-size:16px;margin:0 0 4px';
+      const h = el('p', '', 'لو لسه معملوش حساب: اكتب إيميله وباسورد مؤقت. لو عنده حساب بالفعل: اكتب إيميله وسيب الباسورد فاضي.');
+      h.style.cssText = 'color:var(--muted);font-size:12px;margin:0 0 8px;line-height:1.7';
+      sec.appendChild(h);
+      const oe = el('div', 'field'); oe.appendChild(el('label', '', 'إيميل صاحب الكافيه'));
+      const oi = el('input'); oi.type = 'email'; oi.dir = 'ltr'; oi.placeholder = 'owner@mail.com';
+      oe.appendChild(oi); sec.appendChild(oe);
+      const op = el('div', 'field'); op.appendChild(el('label', '', 'باسورد مؤقت (لو حساب جديد)'));
+      const pi = el('input'); pi.type = 'text'; pi.dir = 'ltr'; pi.placeholder = '6 حروف على الأقل';
+      op.appendChild(pi); sec.appendChild(op);
+      const ob = el('button', 'btn primary sm', 'اربط الحساب بالكافيه');
+      ob.style.cssText = 'width:100%;margin-top:4px';
+      ob.onclick = async function () {
+        const em = oi.value.trim(), pw = pi.value;
+        if (!em) { alert('اكتب الإيميل'); return; }
+        ob.disabled = true;
+        try {
+          if (pw) {
+            await API.rpc('admin_create_owner', { p_tenant: t.id, p_email: em, p_password: pw });
+            alert('الحساب اتعمل واتربط بالكافيه.');
+          } else {
+            await API.rpc('admin_link_owner', { p_tenant: t.id, p_email: em });
+            alert('الحساب اتربط بالكافيه.');
+          }
+          pi.value = '';
+        } catch (e) {
+          if (pw) alert('مش اتعمل: ' + e.message + '. لو الإيميل متسجل بالفعل، سيبه فاضي واضغط تاني وهو هيتربط.');
+          else alert(e.message);
+        }
+        ob.disabled = false;
+      };
+      sec.appendChild(ob);
+      w.appendChild(sec);
     }
 
     save.onclick = async function () {
@@ -272,32 +315,65 @@
     S.qrTenant = t;
     $('mainView').classList.add('hide');
     $('qrView').classList.remove('hide');
+    $('qrTools').style.display = '';
     $('qrTitle').textContent = 'كيو ار · ' + t.name;
+    $('nTables').value = Math.max(1, Math.min(40, S.tablesBy[t.id] || 6));
     renderQR();
   }
 
+  function qrCard(url, label) {
+    const card = el('div', 'qrcard');
+    const img = el('img');
+    try {
+      const q = qrcode(0, 'M');
+      q.addData(url);
+      q.make();
+      img.src = q.createDataURL(6, 2);
+    } catch (e) { img.alt = 'QR'; }
+    card.appendChild(img);
+    card.appendChild(el('b', '', label));
+    card.appendChild(el('span', '', url));
+    return card;
+  }
+
+  function menuBase() { return new URL('menu.html', location.href).toString(); }
+
   function renderQR() {
     const t = S.qrTenant;
+    if (!t) return;
     const n = Math.max(1, Math.min(40, Number($('nTables').value) || 6));
-    const base = new URL('menu.html', location.href).toString();
+    const base = menuBase();
     const grid = $('qrGrid');
     grid.innerHTML = '';
     $('printHead').textContent = t.name + ' · منيو الكيو ار';
     for (let i = 1; i <= n; i++) {
-      const url = base + '?c=' + encodeURIComponent(t.slug) + '&t=' + i;
-      const card = el('div', 'qrcard');
-      const img = el('img');
-      try {
-        const q = qrcode(0, 'M');
-        q.addData(url);
-        q.make();
-        img.src = q.createDataURL(6, 2);
-      } catch (e) { img.alt = 'QR'; }
-      card.appendChild(img);
-      card.appendChild(el('b', '', 'ترابيزة ' + i));
-      card.appendChild(el('span', '', url));
-      grid.appendChild(card);
+      grid.appendChild(qrCard(base + '?c=' + encodeURIComponent(t.slug) + '&t=' + i, 'ترابيزة ' + i));
     }
+  }
+
+  /* one print job for every café and every table */
+  function printAll() {
+    if (!S.tenants.length) { alert('مفيش كافيهات لسه.'); return; }
+    S.qrTenant = null;
+    $('mainView').classList.add('hide');
+    $('qrView').classList.remove('hide');
+    $('qrTools').style.display = 'none';
+    $('qrTitle').textContent = 'كل الكيو ار';
+    $('printHead').textContent = 'كيو ار المنيو · Tably';
+    const base = menuBase();
+    const grid = $('qrGrid');
+    grid.innerHTML = '';
+    S.tenants.forEach(function (t) {
+      const n = Math.max(1, Math.min(40, S.tablesBy[t.id] || 6));
+      const g = el('div', 'qrgroup');
+      g.appendChild(el('b', '', t.name));
+      g.appendChild(el('span', '', n + ' ترابيزة'));
+      grid.appendChild(g);
+      for (let i = 1; i <= n; i++) {
+        grid.appendChild(qrCard(base + '?c=' + encodeURIComponent(t.slug) + '&t=' + i, 'ترابيزة ' + i));
+      }
+    });
+    window.print();
   }
 
   boot();
