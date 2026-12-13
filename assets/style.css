@@ -230,6 +230,8 @@ img{display:block}
 
 
 /* orders + reports */
+.warnbox{background:#fdf1d6;border:1.5px solid #e8c469;color:#7a5200;border-radius:14px;
+  padding:10px 12px;font-size:12.5px;line-height:1.8;margin:14px 0 4px}
 .tabs button{position:relative}
 .ntab{position:absolute;top:-2px;left:-2px;min-width:18px;height:18px;border-radius:9px;background:var(--red);
   color:#fff;font-size:11px;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px}

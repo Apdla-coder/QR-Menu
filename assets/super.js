@@ -42,6 +42,15 @@
     w.appendChild(c);
     return w;
   }
+  function humanErr(e) {
+    const m = (e && e.message) || '';
+    if (/not allowed/i.test(m)) return 'حسابك مش مسجّل سوبر أدمن في قاعدة البيانات، فمش مسموح لك تعمل الحاجة دي. شغّل سطر إصلاح حساب السوبر، أو ادخل بحساب السوبر الصح.';
+    if (/email already exists/i.test(m)) return 'الإيميل ده متسجل بالفعل. سيبه من غير باسورد واضغط حفظ تاني وهو هيتربط بالكافيه.';
+    if (/no account with this email/i.test(m)) return 'مفيش حساب بالإيميل ده. خليه يعمل حساب من صفحة الدخول الأول، وبعدها اربطه من هنا.';
+    if (/password too short/i.test(m)) return 'الباسورد قصير، خليه ٦ حروف على الأقل.';
+    return m || 'حصلت مشكلة. جرّب تاني.';
+  }
+
   function authMsg(text, kind) {
     $('authMsg').innerHTML = '';
     if (text) $('authMsg').appendChild(el('div', 'msg ' + (kind || 'err'), text));
@@ -86,6 +95,17 @@
     $('auth').classList.add('hide');
     $('app').classList.remove('hide');
     $('who').textContent = S.profile.email || '';
+    try {
+      const real = await API.rpc('is_super');
+      if (real === false || real === null) {
+        const box = el('div', 'warnbox');
+        box.textContent = 'تنبيه: حسابك (' + (S.profile.email || '') + ') مسجّل هنا بدور «' +
+          (S.profile.role || 'مش معروف') + '»، لكن قاعدة البيانات شايفاك مش سوبر أدمن. ' +
+          'الأزرار اللي تحت مش هتشتغل لحد ما الحساب يتحوّل لسوبر أدمن.';
+        const host = $('mainView');
+        host.insertBefore(box, host.firstChild);
+      }
+    } catch (e) { }
     $('logout').onclick = function () { API.signOut(); };
     $('addBtn').onclick = function () { tenantForm(null); };
     $('q').oninput = function (e) { S.q = e.target.value; renderList(); };
@@ -158,13 +178,13 @@
         const next = t.status === 'active' ? 'suspended' : 'active';
         if (!confirm((next === 'suspended' ? 'توقف منيو ' : 'تشغّل منيو ') + t.name + '؟')) return;
         try { await API.rpc('admin_set_status', { p_tenant: t.id, p_status: next }); t.status = next; renderStats(); renderList(); }
-        catch (e) { alert(e.message); }
+        catch (e) { alert(humanErr(e)); }
       };
       const db = el('button', 'mini danger'); db.innerHTML = ICO.trash;
       db.onclick = async function () {
         if (!confirm('حذف ' + t.name + ' بكل أصنافه؟ مفيش رجوع.')) return;
         try { await API.rpc('admin_delete_tenant', { p_tenant: t.id }); await load(); }
-        catch (e) { alert(e.message); }
+        catch (e) { alert(humanErr(e)); }
       };
       acts.appendChild(qb); acts.appendChild(eb); acts.appendChild(pb); acts.appendChild(db);
       row.appendChild(acts);
@@ -282,7 +302,7 @@
       try {
         d.logo_url = await API.upload(lf.files[0], t.id);
         paintLogo();
-      } catch (e) { alert(e.message); }
+      } catch (e) { alert(humanErr(e)); }
     };
     f5.appendChild(lbox); f5.appendChild(lf);
     w.appendChild(f5);
@@ -389,7 +409,7 @@
           }
         }
         closeSheet(); await load();
-      } catch (e) { alert(e.message); save.disabled = false; }
+      } catch (e) { alert(humanErr(e)); save.disabled = false; }
     };
     openSheet(w);
   }
