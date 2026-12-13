@@ -1,4 +1,4 @@
-/* shared sign-in page: routes each account to its own dashboard */
+/* shared sign-in page: phone number + password, no email confirmation */
 (function () {
   const $ = function (id) { return document.getElementById(id); };
   let mode = 'login';
@@ -14,14 +14,27 @@
   }
   function busy(b) { $('doLogin').disabled = b; }
 
+  function normPhone(v) {
+    let d = String(v || '').replace(/[^0-9]/g, '');
+    if (d.slice(0, 2) === '00') d = d.slice(2);
+    if (d.slice(0, 1) === '0') d = '20' + d.slice(1);
+    if (d.length === 10 && d.slice(0, 1) === '1') d = '20' + d;
+    return d;
+  }
+  function isEmail(v) { return String(v || '').indexOf('@') > -1; }
+  function phoneEmail(v) { return normPhone(v) + '@tably.app'; }
+
   function arabErr(e) {
     const m = (e && e.message) || '';
-    if (/Invalid login credentials/i.test(m)) return 'الإيميل أو الباسورد غلط.';
-    if (/Email not confirmed/i.test(m)) return 'الإيميل لسه مش متأكد. افتح لينك التأكيد اللي في إيميلك الأول.';
-    if (/User already registered/i.test(m)) return 'الإيميل ده متسجل بالفعل. اضغط «عندي حساب بالفعل» وادخل.';
-    if (/Password should be at least/i.test(m)) return 'الباسورد قصير. خليه ٦ حروف على الأقل.';
-    if (/Unable to validate email|invalid format/i.test(m)) return 'الإيميل مش صحيح.';
+    if (/phone already registered/i.test(m)) return 'الرقم ده متسجل بالفعل. اضغط «عندي حساب بالفعل» وادخل.';
+    if (/phone invalid/i.test(m)) return 'الرقم مش صح. اكتبه بالشكل 01012345678.';
+    if (/password too short/i.test(m)) return 'الباسورد قصير، خليه ٦ حروف على الأقل.';
+    if (/Invalid login credentials/i.test(m)) return 'الرقم أو الباسورد غلط.';
+    if (/Email not confirmed/i.test(m)) return 'الحساب ده محتاج تأكيد إيميل. سجّل برقم الموبايل بدل كده.';
+    if (/User already registered/i.test(m)) return 'الرقم ده متسجل بالفعل. اضغط «عندي حساب بالفعل» وادخل.';
+    if (/Unable to validate email|invalid format/i.test(m)) return 'الرقم أو البيانات مش صح.';
     if (/rate limit|too many/i.test(m)) return 'محاولات كتير. استنى شوية وجرّب تاني.';
+    if (/Could not find the function|PGRST202/i.test(m)) return 'التسجيل بالرقم لسه مش متفعّل على السيرفر. كلم السوبر أدمن يشغّل ملف التسجيل.';
     return m || 'حصلت مشكلة. جرّب تاني.';
   }
 
@@ -33,33 +46,44 @@
     return true;
   }
 
-  $('toggleMode').onclick = function () {
-    mode = mode === 'login' ? 'signup' : 'login';
+  function paint() {
     const up = mode === 'signup';
+    $('nameField').style.display = up ? '' : 'none';
     $('authTitle').textContent = up ? 'حساب جديد' : 'دخول';
-    $('authSub').textContent = up ? 'الحساب الجديد بيتعمل عادي، وبعدها السوبر أدمن بيربطه بكافيه.' : 'إيميلك وباسوردك.';
+    $('authSub').textContent = up ? 'اسمك ورقم موبايلك وباسورد. مفيش إيميل ومفيش تأكيد.' : 'برقم الموبايل والباسورد.';
+    $('idLabel').textContent = up ? 'رقم الموبايل' : 'رقم الموبايل أو الإيميل';
+    $('email').placeholder = up ? '01012345678' : '01012345678 أو name@mail.com';
     $('doLogin').textContent = up ? 'اعمل الحساب' : 'دخول';
     $('toggleMode').textContent = up ? 'عندي حساب بالفعل' : 'أول مرة؟ اعمل حساب';
+    $('forgot').style.display = up ? 'none' : '';
     msg('');
+  }
+
+  $('toggleMode').onclick = function () {
+    mode = mode === 'login' ? 'signup' : 'login';
+    paint();
   };
 
   $('doLogin').onclick = async function () {
-    const email = $('email').value.trim(), pass = $('password').value;
-    if (!email || !pass) { msg('اكتب الإيميل والباسورد.'); return; }
+    const raw = $('email').value.trim();
+    const pass = $('password').value;
     busy(true); msg('');
     try {
       if (mode === 'signup') {
-        const r = await API.signup(email, pass);
-        if (!r.session) {
-          msg('الحساب اتعمل. افتح لينك التأكيد اللي في إيميلك، وبعدها ادخل من هنا.', 'ok');
-          busy(false);
-          return;
-        }
+        const name = $('fullname').value.trim();
+        const ph = normPhone(raw);
+        if (ph.length < 10) { msg('اكتب رقم موبايل صح، مثال 01012345678'); busy(false); return; }
+        if (pass.length < 6) { msg('الباسورد ٦ حروف على الأقل'); busy(false); return; }
+        const r = await API.rpc('signup_phone', { p_phone: ph, p_password: pass, p_name: name || null });
+        const email = (r && r.email) || (ph + '@tably.app');
+        await API.login(email, pass);
       } else {
+        if (!raw || !pass) { msg('اكتب رقمك والباسورد.'); busy(false); return; }
+        const email = isEmail(raw) ? raw : phoneEmail(raw);
         await API.login(email, pass);
       }
       if (!(await route())) {
-        msg('اتعمل دخول، بس مفيش ملف حساب ليك في المنصة. كلم السوبر أدمن.');
+        msg('اتعمل دخول، بس مفيش ملف حساب ليك في المنصة. كلم السوبر أدمن.', 'ok');
         busy(false);
       }
     } catch (e) {
@@ -69,12 +93,15 @@
   };
 
   $('forgot').onclick = async function () {
-    const email = $('email').value.trim();
-    if (!email) { msg('اكتب إيميلك الأول في الخانة فوق، وبعدها اضغط «نسيت الباسورد».'); return; }
+    const raw = $('email').value.trim();
+    if (!isEmail(raw)) {
+      msg('الحسابات اللي بتسجّل بالموبايل مش فيها استرجاع باسورد. كلم السوبر أدمن يظبطلك باسورد جديد.');
+      return;
+    }
     busy(true); msg('');
     try {
-      await API.recover(email);
-      msg('بعتنالك لينك تغيير الباسورد على ' + email + '. افتحه من الإيميل واعمل باسورد جديد.', 'ok');
+      await API.recover(raw);
+      msg('بعتنالك لينك تغيير الباسورد على ' + raw + '. افتحه من الإيميل واعمل باسورد جديد.', 'ok');
     } catch (e) {
       msg(arabErr(e));
     }

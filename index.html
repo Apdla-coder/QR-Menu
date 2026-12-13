@@ -25,16 +25,24 @@
 
     <div class="card">
       <h1 id="authTitle" style="font-size:20px;margin:0 0 4px">دخول</h1>
-      <p class="muted" id="authSub" style="margin:0 0 12px;font-size:13px">إيميلك وباسوردك.</p>
+      <p class="muted" id="authSub" style="margin:0 0 12px;font-size:13px">برقم الموبايل والباسورد.</p>
       <div id="authMsg"></div>
-      <div class="field">
-        <label>الإيميل</label>
-        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@mail.com" dir="ltr">
+
+      <div class="field" id="nameField" style="display:none">
+        <label>اسمك أو اسم الكافيه</label>
+        <input id="fullname" type="text" placeholder="كافيه سمايل" autocomplete="organization">
       </div>
+
+      <div class="field">
+        <label id="idLabel">رقم الموبايل</label>
+        <input id="email" type="text" inputmode="tel" autocomplete="username" placeholder="01012345678" dir="ltr">
+      </div>
+
       <div class="field">
         <label>الباسورد</label>
         <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" dir="ltr">
       </div>
+
       <button class="btn primary" id="doLogin" style="width:100%;margin-top:6px">دخول</button>
       <button class="btn" id="toggleMode" style="width:100%;margin-top:8px;background:transparent;color:var(--primary);font-weight:700">أول مرة؟ اعمل حساب</button>
       <button class="btn" id="forgot" style="width:100%;margin-top:4px;background:transparent;color:var(--muted);font-weight:600;font-size:13px">نسيت الباسورد؟</button>

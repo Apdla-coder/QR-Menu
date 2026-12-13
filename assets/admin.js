@@ -60,6 +60,16 @@
     return s;
   }
 
+  function toLoginId(v) {
+    v = String(v || '').trim();
+    if (v.indexOf('@') > -1) return v;
+    let d = v.replace(/[^0-9]/g, '');
+    if (d.slice(0, 2) === '00') d = d.slice(2);
+    if (d.slice(0, 1) === '0') d = '20' + d.slice(1);
+    if (d.length === 10 && d.slice(0, 1) === '1') d = '20' + d;
+    return d + '@tably.app';
+  }
+
   /* ---------------- auth ---------------- */
   function showAuth() {
     $('auth').classList.remove('hide');
@@ -71,15 +81,6 @@
     if (text) $('authMsg').appendChild(el('div', 'msg ' + (kind || 'err'), text));
   }
 
-  $('toggleMode').onclick = function () {
-    S.authMode = S.authMode === 'login' ? 'signup' : 'login';
-    const up = S.authMode === 'signup';
-    $('authTitle').textContent = up ? 'حساب جديد' : 'دخول صاحب الكافيه';
-    $('authSub').textContent = up ? 'الحساب الجديد بيتعمل عادي، وبعدها السوبر أدمن بيربطه بكافيه.' : 'اكتب الإيميل والباسورد بتوعك.';
-    $('doLogin').textContent = up ? 'اعمل الحساب' : 'دخول';
-    $('toggleMode').textContent = up ? 'عندي حساب بالفعل' : 'أول مرة؟ اعمل حساب';
-    authMsg('');
-  };
 
   $('doLogin').onclick = async function () {
     const email = $('email').value.trim(), pass = $('password').value;
@@ -87,12 +88,7 @@
     $('doLogin').disabled = true;
     authMsg('');
     try {
-      if (S.authMode === 'signup') {
-        const r = await API.signup(email, pass);
-        if (!r.session) { authMsg('الحساب اتعمل. أكّد الإيميل من اللينك اللي جالك، وبعدها اعمل دخول.', 'ok'); $('doLogin').disabled = false; return; }
-      } else {
-        await API.login(email, pass);
-      }
+      await API.login(toLoginId(email), pass);
       location.reload();
     } catch (e) {
       authMsg(e.message || 'حصلت مشكلة.');
@@ -178,13 +174,14 @@
 
   async function loadOrders() {
     try {
-      S.orders = await API.select('orders', {
+      const rows = await API.select('orders', {
         select: 'id,number,table_code,status,total,note,created_at,order_items(name,qty,price)',
         tenant_id: 'eq.' + S.tenant.id,
         order: 'created_at.desc',
         limit: '80'
-      }) || [];
-    } catch (e) { S.orders = S.orders || []; }
+      });
+      S.orders = Array.isArray(rows) ? rows : [];
+    } catch (e) { if (!Array.isArray(S.orders)) S.orders = []; }
     paintOrderBadge();
     if (S.view === 'orders') renderOrders();
   }
@@ -192,7 +189,7 @@
   function paintOrderBadge() {
     const tab = document.querySelector('#tabs button[data-v=orders]');
     if (!tab) return;
-    const n = (S.orders || []).filter(function (o) { return o.status === 'new'; }).length;
+    const n = (Array.isArray(S.orders) ? S.orders : []).filter(function (o) { return o.status === 'new'; }).length;
     tab.textContent = 'الطلبات' + (n ? ' · ' + n : '');
   }
 
@@ -220,7 +217,7 @@
       });
     view.appendChild(seg);
 
-    const list = (S.orders || []).filter(function (o) {
+    const list = (Array.isArray(S.orders) ? S.orders : []).filter(function (o) {
       if (S.oFilter === 'all') return true;
       if (S.oFilter === 'open') return OPEN[o.status];
       return o.status === S.oFilter;

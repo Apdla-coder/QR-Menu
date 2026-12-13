@@ -42,6 +42,16 @@
     w.appendChild(c);
     return w;
   }
+  function toLoginId(v) {
+    v = String(v || '').trim();
+    if (v.indexOf('@') > -1) return v;
+    let d = v.replace(/[^0-9]/g, '');
+    if (d.slice(0, 2) === '00') d = d.slice(2);
+    if (d.slice(0, 1) === '0') d = '20' + d.slice(1);
+    if (d.length === 10 && d.slice(0, 1) === '1') d = '20' + d;
+    return d + '@tably.app';
+  }
+
   function humanErr(e) {
     const m = (e && e.message) || '';
     if (/not allowed/i.test(m)) return 'حسابك مش مسجّل سوبر أدمن في قاعدة البيانات، فمش مسموح لك تعمل الحاجة دي. شغّل سطر إصلاح حساب السوبر، أو ادخل بحساب السوبر الصح.';
@@ -57,27 +67,14 @@
   }
 
   /* ---------- auth ---------- */
-  $('toggleMode').onclick = function () {
-    S.authMode = S.authMode === 'login' ? 'signup' : 'login';
-    const up = S.authMode === 'signup';
-    $('authTitle').textContent = up ? 'حساب جديد' : 'دخول السوبر أدمن';
-    $('authSub').textContent = up ? 'الحساب لازم يكون متعيّن سوبر أدمن من صاحب المشروع.' : 'الحساب لازم يكون متعيّن سوبر أدمن من صاحب المشروع.';
-    $('doLogin').textContent = up ? 'اعمل الحساب' : 'دخول';
-    $('toggleMode').textContent = up ? 'عندي حساب بالفعل' : 'أول مرة؟ اعمل حساب';
-    authMsg('');
-  };
+
 
   $('doLogin').onclick = async function () {
     const email = $('email').value.trim(), pass = $('password').value;
     if (!email || !pass) { authMsg('اكتب الإيميل والباسورد.'); return; }
     $('doLogin').disabled = true; authMsg('');
     try {
-      if (S.authMode === 'signup') {
-        const r = await API.signup(email, pass);
-        if (!r.session) { authMsg('الحساب اتعمل. أكّد الإيميل الأول وبعدها اعمل دخول.', 'ok'); $('doLogin').disabled = false; return; }
-      } else {
-        await API.login(email, pass);
-      }
+      await API.login(toLoginId(email), pass);
       location.reload();
     } catch (e) { authMsg(e.message || 'حصلت مشكلة.'); $('doLogin').disabled = false; }
   };
