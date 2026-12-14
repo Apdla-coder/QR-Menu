@@ -584,6 +584,17 @@
         return;
       }
       S.tenant = t[0];
+      let state = null;
+      try { state = await API.rpcPublic('menu_state', { p_slug: slug }); } catch (e) { state = null; }
+      if (state && state.exists && state.live === false) {
+        document.title = S.tenant.name;
+        if ($('tname')) $('tname').textContent = S.tenant.name;
+        $('sub').textContent = S.tenant.name;
+        $('main').innerHTML = '<p class="mempty">المنيو متوقف مؤقتًا.</p>';
+        $('bar').classList.add('hide');
+        $('chips').innerHTML = '';
+        return;
+      }
       document.title = S.tenant.name;
       if ($('tname')) $('tname').textContent = S.tenant.name;
       if (S.tenant.status !== 'active') {

@@ -42,7 +42,9 @@
     let p = null;
     try { p = await API.profile(); } catch (e) { API.clear(); return false; }
     if (!p) return false;
-    location.replace(p.role === 'super' ? 'super.html' : 'admin.html');
+    if (p.role === 'super') location.replace('super.html');
+    else if (!p.tenant_id) location.replace('onboarding.html');
+    else location.replace('admin.html');
     return true;
   }
 

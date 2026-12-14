@@ -63,6 +63,34 @@
     return m || 'حصلت مشكلة. جرّب تاني.';
   }
 
+  function arDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime()) || d.getFullYear() > 2500) return '';
+    return d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function subInfo(t) {
+    if (t.is_demo) return { k: 'demo', text: 'ديمو' };
+    if (t.status !== 'active') return { k: 'bad', text: 'موقوف' };
+    if (t.sub_status === 'active') return { k: 'ok', text: 'مشترك' };
+    if (t.sub_status === 'trial') {
+      const left = t.trial_ends_at ? Math.max(0, Math.ceil((new Date(t.trial_ends_at).getTime() - Date.now()) / 86400000)) : 0;
+      if (left > 0) return { k: 'trial', text: 'تجربة · ' + left + ' يوم' };
+      return t.menu_live === false
+        ? { k: 'bad', text: 'انتهت · المنيو واقف' }
+        : { k: 'warn', text: 'انتهت · المنيو شغّال' };
+    }
+    return t.menu_live === false
+      ? { k: 'bad', text: 'متوقف · المنيو واقف' }
+      : { k: 'warn', text: 'متوقف · المنيو شغّال' };
+  }
+
+  function subPill(t) {
+    const i = subInfo(t);
+    return el('span', 'pill ' + i.k, i.text);
+  }
+
   function authMsg(text, kind) {
     $('authMsg').innerHTML = '';
     if (text) $('authMsg').appendChild(el('div', 'msg ' + (kind || 'err'), text));
@@ -93,7 +121,7 @@
     }
     $('auth').classList.add('hide');
     $('app').classList.remove('hide');
-    $('who').textContent = S.profile.email || '';
+    $('who').textContent = (S.profile.email || '') + ' · ' + ((window.CFG && CFG.build) || '');
     try {
       const real = await API.rpc('is_super');
       if (real === false || real === null) {
@@ -119,26 +147,42 @@
   }
 
   async function load() {
-    const [t, items, tables] = await Promise.all([
-      API.select('tenants', { select: '*', order: 'created_at.asc' }),
-      API.select('items', { select: 'id,tenant_id' }),
-      API.select('tables', { select: 'tenant_id,code' })
-    ]);
-    S.tenants = t || [];
+    let rows = null;
+    try { rows = await API.rpc('admin_tenant_list'); } catch (e) { rows = null; }
     S.counts = {};
-    (items || []).forEach(function (i) { S.counts[i.tenant_id] = (S.counts[i.tenant_id] || 0) + 1; });
     S.tablesBy = {};
-    (tables || []).forEach(function (x) { S.tablesBy[x.tenant_id] = (S.tablesBy[x.tenant_id] || 0) + 1; });
+    if (Array.isArray(rows)) {
+      rows.forEach(function (x) {
+        S.counts[x.id] = Number(x.items) || 0;
+        S.tablesBy[x.id] = Number(x.tables) || 0;
+      });
+      S.tenants = rows;
+    } else {
+      const [t, items, tables] = await Promise.all([
+        API.select('tenants', { select: '*', order: 'created_at.asc' }),
+        API.select('items', { select: 'id,tenant_id' }),
+        API.select('tables', { select: 'tenant_id,code' })
+      ]);
+      (items || []).forEach(function (i) { S.counts[i.tenant_id] = (S.counts[i.tenant_id] || 0) + 1; });
+      (tables || []).forEach(function (x) { S.tablesBy[x.tenant_id] = (S.tablesBy[x.tenant_id] || 0) + 1; });
+      S.tenants = (t || []).map(function (x) {
+        x.items = S.counts[x.id] || 0;
+        x.tables = S.tablesBy[x.id] || 0;
+        return x;
+      });
+    }
     renderStats(); renderList();
   }
 
   function renderStats() {
     const st = $('stats');
     st.innerHTML = '';
-    const off = S.tenants.filter(function (x) { return x.status !== 'active'; }).length;
-    let items = 0;
-    for (const k in S.counts) items += S.counts[k];
-    [['' + S.tenants.length, 'كافيه'], ['' + items, 'صنف'], ['' + off, 'موقوف']].forEach(function (p) {
+    st.classList.add('four');
+    const real = S.tenants.filter(function (x) { return !x.is_demo; });
+    const trial = real.filter(function (x) { return x.sub_status === 'trial' && x.status === 'active'; }).length;
+    const paid = real.filter(function (x) { return x.sub_status === 'active' && x.status === 'active'; }).length;
+    const stopped = real.filter(function (x) { return x.status !== 'active' || x.menu_live === false; }).length;
+    [['' + real.length, 'كافيه'], ['' + trial, 'تجربة'], ['' + paid, 'مشترك'], ['' + stopped, 'واقف']].forEach(function (p) {
       const c = el('div', 'stat');
       c.appendChild(el('b', '', p[0]));
       c.appendChild(el('span', '', p[1]));
@@ -163,7 +207,10 @@
       const b = el('b', '', t.name);
       b.onclick = function () { window.open('menu.html?c=' + t.slug, '_blank'); };
       info.appendChild(b);
-      info.appendChild(el('span', '', t.slug + ' · ' + (S.counts[t.id] || 0) + ' صنف · ' + (t.status === 'active' ? 'شغّال' : 'موقوف')));
+      const meta = el('div', 'tline');
+      meta.appendChild(el('span', '', (S.counts[t.id] || 0) + ' صنف'));
+      meta.appendChild(subPill(t));
+      info.appendChild(meta);
       row.appendChild(info);
 
       const acts = el('div', 'acts');
@@ -204,6 +251,42 @@
     for (let i = have.length; i < n; i++) {
       await API.insert('tables', { tenant_id: tid, code: 'T' + (i + 1), label: 'ترابيزة ' + (i + 1) });
     }
+  }
+
+  function subSection(t) {
+    const sec = el('div');
+    sec.style.cssText = 'margin-top:16px;border-top:1px solid var(--sand);padding-top:12px';
+    sec.appendChild(el('h2', '', 'الاشتراك')).style.cssText = 'font-size:16px;margin:0 0 6px';
+    const info = subInfo(t);
+    const line = el('p', '', info.text);
+    line.style.cssText = 'font-size:12.5px;margin:0 0 4px;font-weight:700';
+    sec.appendChild(line);
+    const dates = el('p', '', 'نهاية التجربة: ' + (arDate(t.trial_ends_at) || '—') +
+      ' · مدفوع لحد: ' + (arDate(t.paid_until) || '—') +
+      ' · المنيو للزوار: ' + (t.menu_live === false ? 'واقف' : 'شغّال'));
+    dates.style.cssText = 'color:var(--muted);font-size:12px;margin:0 0 8px;line-height:1.7';
+    sec.appendChild(dates);
+
+    const grid = el('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+    const act = function (label, fn) {
+      const b = el('button', 'btn sm', label);
+      b.style.cssText = 'background:var(--sand);color:var(--primary);font-weight:800';
+      b.onclick = async function () {
+        b.disabled = true;
+        try { await fn(); closeSheet(); await load(); }
+        catch (e) { alert(humanErr(e)); b.disabled = false; }
+      };
+      return b;
+    };
+    grid.appendChild(act('فعّل شهر', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 1 }); }));
+    grid.appendChild(act('فعّل ٣ شهور', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 3 }); }));
+    grid.appendChild(act('فعّل سنة', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 12 }); }));
+    grid.appendChild(act('تجربة +٧ أيام', function () { return API.rpc('admin_extend_trial', { p_tenant: t.id, p_days: 7 }); }));
+    grid.appendChild(act('تجربة +٣٠ يوم', function () { return API.rpc('admin_extend_trial', { p_tenant: t.id, p_days: 30 }); }));
+    grid.appendChild(act('وقّف الاشتراك', function () { return API.rpc('admin_set_sub_status', { p_tenant: t.id, p_status: 'canceled' }); }));
+    sec.appendChild(grid);
+    return sec;
   }
 
   function tenantForm(t) {
@@ -333,6 +416,8 @@
       adminLink.onclick = function () { window.open('admin.html?t=' + t.id, '_blank'); };
       w.appendChild(adminLink);
     }
+
+    if (!isNew) w.appendChild(subSection(t));
 
     const ownerSec = el('div');
     ownerSec.style.cssText = 'margin-top:16px;border-top:1px solid var(--sand);padding-top:12px';

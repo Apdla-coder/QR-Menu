@@ -1,7 +1,18 @@
 window.CFG = {
   url: 'https://xdiwdfbzcjnzgiafgweb.supabase.co',
   key: 'sb_publishable_5c7_hbriD37FSnECFk3xeA_d3BWM3Q3',
-  bucket: 'menu'
+  bucket: 'menu',
+  build: 'saas-2026-12-14-a'
+};
+
+/* خطة الاشتراك: الأرقام كلها هنا في مكان واحد.
+   نفس القيم الافتراضية محفوطة في الداتابيز (db/01_subscription.sql)، والسيرفر هو اللي بيفرضها فعليًا. */
+window.CFG.plan = {
+  name: 'الخطة الأساسية',
+  trialDays: 14,
+  maxItems: 30,
+  maxBranches: 1,
+  graceDays: 7
 };
 
 /* visible error bar: any uncaught error on any page shows a red strip instead of failing silently */

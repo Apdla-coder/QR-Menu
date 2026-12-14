@@ -28,6 +28,15 @@
   }
   const money = function (v) { return (Math.round(Number(v) * 100) / 100) + ' ج.م'; };
 
+  const PLAN = (window.CFG && CFG.plan) || { trialDays: 14, maxItems: 30, maxBranches: 1, graceDays: 7 };
+  function arDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime()) || d.getFullYear() > 2500) return '';
+    return d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function itemCap() { return (S.sub && S.sub.max_items) || PLAN.maxItems; }
+
   function openSheet(node) {
     $('sheetIn').innerHTML = '';
     $('sheetIn').appendChild(node);
@@ -110,7 +119,7 @@
     const tid = new URLSearchParams(location.search).get('t');
     if (S.profile.role === 'super' && !tid) { showPicker(); return; }
     const tenantId = S.profile.role === 'super' ? tid : S.profile.tenant_id;
-    if (!tenantId) { showAuth(); authMsg('حسابك مش مربوط بكافيه. كلم السوبر أدمن.'); return; }
+    if (!tenantId) { location.replace('onboarding.html'); return; }
 
     try {
       const t = await API.select('tenants', { select: '*', id: 'eq.' + tenantId, limit: 1 });
@@ -130,6 +139,7 @@
     $('logout').onclick = function () { API.signOut(); };
     await loadData();
     showView('items');
+    loadSub();
   }
 
   async function showPicker() {
@@ -421,6 +431,49 @@
     });
   }
 
+  /* ---------------- subscription ---------------- */
+  async function loadSub() {
+    try {
+      S.sub = await API.rpc('my_subscription', {
+        p_tenant: S.profile && S.profile.role === 'super' ? S.tenant.id : null
+      });
+    } catch (e) { S.sub = null; }
+    paintSub();
+  }
+
+  function switchTab(v) {
+    const b = document.querySelector('#tabs button[data-v=' + v + ']');
+    if (b) b.click();
+  }
+
+  function paintSub() {
+    const host = document.getElementById('subbar');
+    if (!host) return;
+    host.innerHTML = '';
+    const s = S.sub;
+    if (!s) return;
+    let text = '', tone = 'trial';
+    if (s.is_demo) {
+      text = 'ده حساب تجريبي للمنصة — بيتصفّر لوحده'; tone = 'demo';
+    } else if (s.status === 'active') {
+      text = 'اشتراكك شغّال' + (arDate(s.paid_until) ? ' لحد ' + arDate(s.paid_until) : ''); tone = 'ok';
+    } else if (s.status === 'trial') {
+      if (s.days_left > 0) { text = 'تجربة مجانية — فاضل ' + s.days_left + ' يوم'; tone = 'trial'; }
+      else if (s.menu_live) { text = 'التجربة خلصت — المنيو شغّال للزوار لحد ' + arDate(s.menu_live_until); tone = 'warn'; }
+      else { text = 'التجربة خلصت والمنيو وقف للزوار'; tone = 'bad'; }
+    } else {
+      text = s.menu_live
+        ? 'الاشتراك متوقف — المنيو شغّال للزوار لحد ' + arDate(s.menu_live_until)
+        : 'الاشتراك متوقف والمنيو وقف للزوار';
+      tone = s.menu_live ? 'warn' : 'bad';
+    }
+    const bar = el('div', 'subbar ' + tone);
+    bar.appendChild(el('span', '', text));
+    bar.appendChild(el('span', 'subuse', (s.items_used || 0) + '/' + itemCap() + ' صنف'));
+    bar.onclick = function () { switchTab('settings'); };
+    host.appendChild(bar);
+  }
+
   /* ---------------- tabs ---------------- */
   Array.prototype.forEach.call($('tabs').children, function (b) {
     b.onclick = function () {
@@ -460,6 +513,13 @@
     add.onclick = function () { itemForm(null); };
     bar.appendChild(add);
     view.appendChild(bar);
+
+    if (!S.items.length) {
+      const g = el('div', 'guide');
+      g.appendChild(el('b', '', 'أول منيو لكافيهك'));
+      g.appendChild(el('p', '', '١) من تاب «الأقسام» ضيف الأقسام اللي عندك (مشروبات ساخنة، باردة، حلويات). ٢) ارجع هنا واضغط + تضيف أول صنف بسعره. ٣) بعد ما تخلص، اطبع الكيو ار من لوحة المنصة وحطه على الترابيزات.'));
+      view.appendChild(g);
+    }
 
     const q = S.q.trim();
     const match = S.items.filter(function (i) { return !q || (i.name + ' ' + (i.description || '')).indexOf(q) > -1; });
@@ -549,6 +609,10 @@
 
   function itemForm(item) {
     const isNew = !item;
+    if (isNew && S.items.length >= itemCap()) {
+      notify('وصلت لحد خطتك: ' + itemCap() + ' صنف. عشان تزوّد أصناف أكتر، فعّل خطة أكبر مع صاحب المنصة.');
+      return;
+    }
     const d = Object.assign({ name: '', price: '', description: '', category_id: '', badge: '', featured: false, available: true, image_url: null }, item || {});
     const w = el('div');
     w.appendChild(sheetHead(isNew ? 'صنف جديد' : 'تعديل صنف'));
@@ -658,7 +722,15 @@
         }
         S.items = S.items.slice().sort(bySort);
         closeSheet(); renderItems(); renderStats();
-      } catch (e) { alert(e.message); save.disabled = false; }
+      } catch (e) {
+        const m = (e && e.message) || '';
+        if (/plan item limit reached/i.test(m)) {
+          alert('وصلت لحد الأصناف في خطتك (' + itemCap() + ' صنف). عشان تزوّد، فعّل خطة أكبر مع صاحب المنصة.');
+        } else {
+          alert(m || 'حصلت مشكلة.');
+        }
+        save.disabled = false;
+      }
     };
     w.appendChild(save);
     openSheet(w);
@@ -944,6 +1016,37 @@
       order_mode: S.tenant.order_mode || 'whatsapp'
     };
 
+    if (S.sub) {
+      view.appendChild(el('h2', '', 'الخطة والاشتراك')).style.cssText = 'font-size:17px;margin:4px 0 10px';
+      const card = el('div', 'plancard');
+      const s = S.sub;
+      const planName = s.is_demo ? 'حساب تجريبي' : (s.plan === 'basic' ? (PLAN.name || 'الأساسية') : 'تجربة مجانية');
+      const stateText = s.is_demo ? 'ديمو'
+        : s.status === 'active' ? 'شغّال'
+        : s.status === 'trial' ? (s.days_left > 0 ? 'تجربة — فاضل ' + s.days_left + ' يوم' : 'التجربة خلصت')
+        : s.status === 'past_due' ? 'متأخر'
+        : 'متوقف';
+      const menuText = s.menu_live
+        ? (arDate(s.menu_live_until) ? 'شغّال للزوار لحد ' + arDate(s.menu_live_until) : 'شغّال للزوار')
+        : 'واقف للزوار';
+      [['الخطة', planName],
+       ['الحالة', stateText],
+       ['نهاية التجربة', arDate(s.trial_ends_at) || '—'],
+       ['مدفوع لحد', arDate(s.paid_until) || '—'],
+       ['الأصناف', (s.items_used || 0) + ' من ' + itemCap()],
+       ['الفروع', (s.branches || 1) + ' من ' + ((s.max_branches) || PLAN.maxBranches)],
+       ['المنيو', menuText]].forEach(function (r) {
+        const row = el('div', 'prow');
+        row.appendChild(el('span', '', r[0]));
+        row.appendChild(el('b', '', r[1]));
+        card.appendChild(row);
+      });
+      view.appendChild(card);
+      const hint = el('p', '', 'لترقية الخطة أو تمديد الاشتراك، كلم صاحب المنصة. لو الاشتراك وقف، المنيو بيفضل شغّال للزوار ' + PLAN.graceDays + ' أيام وبعدها بيقف.');
+      hint.style.cssText = 'color:var(--muted);font-size:12.5px;margin:8px 2px 0;line-height:1.8';
+      view.appendChild(hint);
+    }
+
     view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:4px 0 10px';
 
     const grid = el('div', 'themes');
@@ -1128,6 +1231,10 @@
       save.disabled = false;
     };
     view.appendChild(save);
+
+    const ver = el('p', '', 'إصدار: ' + ((window.CFG && CFG.build) || '—'));
+    ver.style.cssText = 'text-align:center;color:var(--muted);font-size:11.5px;margin:6px 0 2px';
+    view.appendChild(ver);
   }
 
   boot().catch(function (e) {
