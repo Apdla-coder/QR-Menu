@@ -1356,27 +1356,35 @@
   }
 
   async function impFindImage(q) {
+    var words = String(q || '').toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; });
+    function score(x) {
+      var t = String(x.title || '').toLowerCase(), s = 0;
+      words.forEach(function (w) { if (t.indexOf(w) > -1) s += 2; });
+      var ratio = (x.width && x.height) ? x.width / x.height : 1;
+      if (Math.abs(ratio - 1.33) < 0.35) s += 1;
+      if ((x.width || 0) >= 600) s += 1;
+      return s;
+    }
+    /* Openverse — public-domain / CC0 only, so no attribution is owed on a commercial menu */
     try {
       var r = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
-        '&license_type=commercial&page_size=8&mature=false');
+        '&license=cc0,pdm&page_size=10&mature=false');
       if (r.ok) {
         var j = await r.json();
         var list = (j.results || []).filter(function (x) {
-          return x && x.thumbnail && /^(cc0|pdm|by|by-sa)$/.test(String(x.license || '').toLowerCase());
-        }).sort(function (a, b) {
-          var ra = (a.width && a.height) ? a.width / a.height : 1.3;
-          var rb = (b.width && b.height) ? b.width / b.height : 1.3;
-          return Math.abs(ra - 1.33) - Math.abs(rb - 1.33);
-        });
+          return x && x.thumbnail && /^(cc0|pdm)$/.test(String(x.license || '').toLowerCase());
+        }).sort(function (a, b) { return score(b) - score(a); });
         for (var i = 0; i < Math.min(list.length, 3); i++) {
           var f = await impBlobFile(list[i].thumbnail);
           if (f) return f;
         }
       }
     } catch (e) { }
+    /* Wikimedia Commons fallback — public domain / CC0 files only */
     try {
       var u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-        encodeURIComponent(q) + '&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*';
+        encodeURIComponent(q) + '&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|mime|extmetadata' +
+        '&iiurlwidth=900&format=json&origin=*';
       var r2 = await fetch(u);
       if (r2.ok) {
         var j2 = await r2.json();
@@ -1386,6 +1394,8 @@
         for (var k = 0; k < arr.length; k++) {
           var ii = arr[k].imageinfo && arr[k].imageinfo[0];
           if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime || '')) continue;
+          var lic = (ii.extmetadata && ii.extmetadata.LicenseShortName && ii.extmetadata.LicenseShortName.value) || '';
+          if (!/public domain|cc0|pd-|pd\b|no restrictions/i.test(lic)) continue;
           var f2 = await impBlobFile(ii.thumburl || ii.url);
           if (f2) return f2;
         }
