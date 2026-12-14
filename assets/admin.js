@@ -1261,36 +1261,213 @@
 
 
   /* ---------------- استيراد أصناف بالجملة ---------------- */
-  const IMP_DICT = [
-    ['قهوة تركي', 'turkish coffee'], ['ايس سبانيش', 'iced spanish latte'], ['آيس سبانيش', 'iced spanish latte'],
-    ['قهوة باردة', 'iced coffee'], ['ايس كوفي', 'iced coffee'], ['آيس كوفي', 'iced coffee'],
-    ['ايس لاتيه', 'iced latte'], ['آيس لاتيه', 'iced latte'], ['كولد برو', 'cold brew'],
-    ['هوت شوكليت', 'hot chocolate'], ['شوكولاتة ساخنة', 'hot chocolate'], ['ميلك شيك', 'milkshake'],
-    ['ايس كريم', 'ice cream'], ['آيس كريم', 'ice cream'], ['تشيز كيك', 'cheesecake'],
-    ['ام علي', 'om ali'], ['بسبوسة', 'basbousa'], ['كابتشينو', 'cappuccino'],
-    ['اسبريسو', 'espresso'], ['إسبريسو', 'espresso'], ['امريكانو', 'americano'], ['أمريكانو', 'americano'],
-    ['نسكافيه', 'instant coffee'], ['موكا', 'mocha'], ['لاتيه', 'latte'], ['قهوة', 'coffee'],
-    ['كركديه', 'hibiscus tea'], ['شاي', 'tea'], ['سحلب', 'sahlab'], ['موهيتو', 'mojito'],
-    ['ليمون', 'lemonade'], ['نعناع', 'mint lemonade'], ['برتقال', 'orange juice'],
-    ['مانجو', 'mango juice'], ['فراولة', 'strawberry juice'], ['عصير', 'juice'],
-    ['بطيخ', 'watermelon'], ['مياه', 'water bottle'], ['ماء', 'water bottle'],
-    ['كولا', 'cola'], ['بيبسي', 'pepsi'], ['سفن', '7up'], ['مشروب غازي', 'soft drink'],
-    ['سموذي', 'smoothie'], ['براوني', 'brownie'], ['دونات', 'donut'], ['كرواسون', 'croissant'],
-    ['تيراميسو', 'tiramisu'], ['بان كيك', 'pancakes'], ['وافل', 'waffle'], ['بسكويت', 'cookie'],
-    ['كنافة', 'kunafa'], ['مهلبية', 'muhallebi'], ['كيك', 'cake'], ['جيلاتي', 'gelato'],
-    ['اومليت', 'omelette'], ['أومليت', 'omelette'], ['بيض', 'eggs'], ['توست', 'toast'],
-    ['ساندويتش', 'sandwich'], ['كلوب', 'club sandwich'], ['برجر', 'burger'], ['بيتزا', 'pizza'],
-    ['شاورما', 'shawarma'], ['فطير', 'pie'], ['سلطة', 'salad'], ['بطاطس', 'french fries'],
-    ['فول', 'fava beans'], ['طعمية', 'falafel'], ['كشري', 'koshari'], ['جبنة', 'cheese'],
-    ['زيتون', 'olives'], ['عسل', 'honey'], ['تمر', 'dates'], ['فواكه', 'fruit'],
-    ['مكسرات', 'nuts'], ['شوربة', 'soup'], ['مكرونة', 'pasta'], ['دجاج', 'chicken'],
-    ['لحمة', 'beef'], ['سمك', 'fish'], ['رز', 'rice']
+  /* قاموس عربي → إنجليزي. البحث بالعربي على أرشيف الصور بيرجّع صور عشوائية (طير على حلة، خزنة، كيكة
+     بدل الفطير)، فبندوّر بالإنجليزي وبعدين نفلتر: لازم كلمة البحث الأساسية تكون في عنوان الصورة
+     أو الوسوم، ومفيش كلمة ممنوعة. لو مفيش صورة نضيفة → الصنف يستورد من غير صورة، أحسن من صورة غلط. */
+  var IMP_DICT = [
+  ['قهوة تركي', 'turkish coffee'], ['قهوة فرنساوي', 'french coffee'], ['قهوة سادة', 'black coffee'],
+  ['اسبريسو دوبل', 'espresso'], ['إسبريسو دوبل', 'espresso'], ['اسبريسو سنجل', 'espresso'],
+  ['إسبريسو سنجل', 'espresso'], ['اسبريسو', 'espresso'], ['إسبريسو', 'espresso'],
+  ['لاتيه', 'latte'], ['كابتشينو', 'cappuccino'], ['فلات وايت', 'flat white'], ['كورتادو', 'cortado'],
+  ['امريكانو', 'americano'], ['أمريكانو', 'americano'], ['موكا', 'mocha latte'],
+  ['هوت شوكليت', 'hot chocolate'], ['شوكولاتة ساخنة', 'hot chocolate'], ['شوكولاته ساخنة', 'hot chocolate'],
+  ['نسكافيه بالحليب', 'instant coffee'], ['نسكافيه', 'instant coffee'],
+  ['شاي بالنعناع', 'mint tea'], ['شاي اخضر', 'green tea'], ['شاي أخضر', 'green tea'], ['شاي', 'tea'],
+  ['كركديه', 'hibiscus tea'], ['سحلب', 'sahlab'], ['حليب بالقرفة', 'milk cinnamon'],
+  ['قهوة', 'coffee'], ['تركي', 'turkish coffee'],
+  ['آيس كراميل ماكياتو', 'iced caramel macchiato'], ['ايس كراميل ماكياتو', 'iced caramel macchiato'],
+  ['آيس كراميل', 'iced caramel latte'], ['ايس كراميل', 'iced caramel latte'],
+  ['آيس سبانيش', 'iced spanish latte'], ['ايس سبانيش', 'iced spanish latte'],
+  ['آيس لاتيه', 'iced latte'], ['ايس لاتيه', 'iced latte'], ['كولد برو', 'cold brew'],
+  ['فرابيه كراميل', 'caramel frappe'], ['فرابيه', 'frappe coffee'],
+  ['موهيتو', 'mojito'], ['ليمون بالنعناع', 'lemon mint juice'], ['عصير ليمون', 'lemonade'],
+  ['عصير برتقال', 'orange juice'], ['برتقال', 'orange juice'], ['عصير مانجو', 'mango juice'],
+  ['مانجو', 'mango juice'], ['عصير فراولة', 'strawberry juice'], ['فراولة', 'strawberry juice'],
+  ['عصير جوافة', 'guava juice'], ['جوافة', 'guava juice'], ['عصير', 'juice'],
+  ['مياه معدنية', 'bottle of water'], ['مياه', 'bottle of water'], ['ماء', 'bottle of water'],
+  ['كولا', 'cola glass'], ['بيبسي', 'cola glass'], ['سفن', 'lemon soda'], ['مشروب غازي', 'soft drink'],
+  ['ميلك شيك', 'milkshake'], ['سموذي', 'smoothie'], ['آيس تي', 'iced tea'], ['ايس تي', 'iced tea'],
+  ['فطير مشلتت', 'egyptian feteer meshaltet'], ['فطير', 'egyptian pie'],
+  ['كرواسون جبنة', 'cheese croissant'], ['كرواسون ساده', 'croissant'], ['كرواسون', 'croissant'],
+  ['توست حلومي', 'halloumi toast'], ['توست', 'toast bread'],
+  ['اومليت', 'omelette'], ['أومليت', 'omelette'], ['بيض', 'scrambled eggs'],
+  ['بان كيك عسل', 'pancakes honey'], ['بان كيك', 'pancakes'], ['وافل', 'waffle'],
+  ['فول', 'fava beans'], ['طعمية', 'falafel'], ['فلافل', 'falafel'], ['كشري', 'koshari'],
+  ['شكشوكة', 'shakshuka'], ['بسطرمة', 'pastirma'], ['حواوشي', 'hawawshi'],
+  ['كلوب ساندويتش', 'club sandwich'], ['كلوب', 'club sandwich'], ['ساندويتش', 'sandwich'],
+  ['ساندوتش', 'sandwich'], ['برجر', 'burger'], ['بيتزا', 'pizza'], ['شاورما', 'shawarma'],
+  ['كبدة', 'liver sandwich'], ['حمص', 'hummus'], ['متبل', 'mutabbal'], ['بابا غنوج', 'baba ghanoush'],
+  ['مكرونة', 'pasta'], ['باستا', 'pasta'], ['سلطة', 'salad'], ['بطاطس', 'french fries'],
+  ['فرايز', 'french fries'], ['شوربة', 'soup'], ['فراخ', 'grilled chicken'], ['دجاج', 'grilled chicken'],
+  ['لحمة', 'beef steak'], ['ستيك', 'beef steak'], ['سمك', 'grilled fish'], ['رز', 'rice plate'],
+  ['جبنة', 'cheese plate'],
+  ['تشيز كيك', 'cheesecake'], ['براوني', 'brownie'], ['تيراميسو', 'tiramisu'],
+  ['كوكيز شوكولاتة', 'chocolate cookies'], ['كوكيز', 'cookies'], ['بسبوسة', 'basbousa'],
+  ['كنافة', 'kunafa'], ['ام علي', 'om ali dessert'], ['أم علي', 'om ali dessert'],
+  ['مهلبية', 'muhallebi'], ['كريم كراميل', 'creme caramel'], ['دونات', 'donut'],
+  ['كيك شوكولاتة', 'chocolate cake'], ['كيك', 'cake'], ['آيس كريم', 'ice cream'],
+  ['ايس كريم', 'ice cream'], ['جيلاتي', 'gelato'], ['موس شوكولاتة', 'chocolate mousse'],
+  ['وافل بالشوكولاتة', 'chocolate waffle'], ['بيتيفور', 'petit four'], ['لقمة القاضي', 'luqaimat'],
+  ['زلابية', 'jalebi'], ['بسكويت', 'cookies'], ['حلويات شرقية', 'oriental sweets'],
+  ['فواكه', 'fruit plate'], ['مكسرات', 'nuts']
   ].sort(function (a, b) { return b[0].length - a[0].length; });
 
-  const IMP_CAT_HINT = [
-    ['ساخن', 'coffee cup'], ['بارد', 'iced drink'], ['فطور', 'breakfast'],
-    ['حلو', 'dessert'], ['مشروب', 'drink'], ['ساندويتش', 'sandwich']
-  ];
+  /* بدائل لما المصدر ملقاش صورة بكلمة البحث الأصلية */
+  var IMP_FALLBACK = {
+    'iced caramel macchiato': ['iced coffee'],
+    'halloumi toast': ['cheese toast'],
+    'egyptian feteer meshaltet': [],
+    'basbousa': ['semolina cake']
+  };
+
+  var IMP_STOP = { with: 1, and: 1, the: 1, a: 1, an: 1, of: 1, on: 1, in: 1 };
+  var IMP_DENY = ['camera', 'church', 'building', 'museum', 'statue', 'map', 'logo', 'chart', 'book', 'painting',
+    'portrait', 'car ', 'train', 'plane', 'aircraft', 'coin', 'stamp', 'poster', 'monument', 'castle', 'bridge',
+    'road', 'street', 'flower', 'bird', 'animal', 'dog', 'cat ', 'empty', 'shelf', 'shelves', 'shop', 'store',
+    'warehouse', 'factory', 'pallet', 'crate', 'stack', 'delivery', 'truck', 'van ', 'market', 'vending',
+    'advertisement', 'packaging', 'wrapper', 'drawing', 'sketch', 'illustration', 'cartoon', 'wallpaper',
+    'interior', 'room', 'kodak', 'hawkeye', 'vintage camera', 'quest', 'prison', 'team', 'group', 'students',
+    'people', 'crowd', 'protest', 'ceremony', 'festival', 'award', 'meeting', 'conference', 'woman', 'man ',
+    'girl', 'boy', 'child', 'soldier', 'military', 'police', 'temple', 'mosque', 'cemetery', 'grave', 'sculpture',
+    'banknote', 'diagram', 'screenshot', 'drinking', 'thirsty', 'holding', 'hand', 'finger', 'sip', 'fountain',, 'banner', 'billboard', 'sign ', 'rose', 'plant', 'leaf', 'tree',
+    'garden', 'sky', 'sunset', 'beach', 'mountain', 'river', 'forest', 'wall', 'door', 'window', 'chair'];
+  var IMP_ANCHOR = ['coffee', 'cake', 'tea', 'juice', 'drink', 'food', 'dish', 'dessert', 'bread', 'pastry',
+    'sandwich', 'burger', 'pizza', 'salad', 'soup', 'rice', 'chicken', 'meat', 'fish', 'water', 'milk',
+    'chocolate', 'cheese', 'egg', 'croissant', 'pancake', 'waffle', 'ice cream', 'cookie', 'brownie',
+    'cheesecake', 'tiramisu', 'mojito', 'latte', 'cappuccino', 'espresso', 'smoothie', 'shake', 'fries',
+    'falafel', 'koshari', 'basbousa', 'kunafa', 'donut', 'pie', 'toast', 'omelette', 'hummus', 'shawarma',
+    'macchiato', 'frappe', 'brew', 'lemonade', 'mint', 'cola', 'soda'];
+
+  function impQuery(name, cat) {
+    var s = String(name || '').toLowerCase().trim();
+    for (var i = 0; i < IMP_DICT.length; i++) if (s.indexOf(IMP_DICT[i][0]) > -1) return IMP_DICT[i][1];
+    var latin = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/[a-z]{3,}/.test(latin)) return latin;
+    var c = String(cat || '');
+    if (/ساخن/.test(c)) return 'coffee cup';
+    if (/بارد/.test(c)) return 'iced drink';
+    if (/فطور/.test(c)) return 'breakfast';
+    if (/حلو|حلوي|حلويات/.test(c)) return 'dessert';
+    if (/مشروب|عصير/.test(c)) return 'drink';
+    if (/ساندويتش|سندوتش/.test(c)) return 'sandwich';
+    return null;
+  }
+
+  function impWords(q) {
+    return String(q || '').toLowerCase().split(/\s+/).filter(function (w) {
+      return w.length > 2 && !IMP_STOP[w];
+    });
+  }
+
+  /* تقييم صورة: كلمات البحث في العنوان (٢ نقطة) أو الوسوم (نقطة)، + شكل مناسب + دقة معقولة + عنوان قصير */
+  function impScore(title, tags, w, h, q) {
+    var t = String(title || '').toLowerCase();
+    var g = String(tags || '').toLowerCase();
+    var both = t + ' ' + g;
+    var ws = impWords(q);
+    var inTitle = 0, inTags = 0;
+    for (var i = 0; i < ws.length; i++) {
+      if (t.indexOf(ws[i]) > -1) inTitle++;
+      else if (g.indexOf(ws[i]) > -1) inTags++;
+    }
+    var denied = false;
+    for (var d = 0; d < IMP_DENY.length; d++) if (both.indexOf(IMP_DENY[d]) > -1) { denied = true; break; }
+    var anchored = false;
+    for (var a = 0; a < IMP_ANCHOR.length; a++) if (both.indexOf(IMP_ANCHOR[a]) > -1) { anchored = true; break; }
+    var primary = ws.length ? ws[ws.length - 1] : '';
+    var hasPrimary = !!primary && both.indexOf(primary) > -1;
+    var hits = inTitle * 2 + inTags;
+    var ratio = (w && h) ? w / h : 1.3;
+    var total = hits + (Math.abs(ratio - 1.33) < 0.45 ? 1 : 0) + ((w || 0) >= 500 ? 1 : 0) +
+      (anchored ? 1 : 0) + (String(title || '').length <= 70 ? 1 : 0);
+    var ok = !denied && inTitle >= 1 && hasPrimary && (anchored || hits >= 4);
+    return { ok: ok, total: total };
+  }
+
+  function impImgOk(url) {
+    return new Promise(function (res) {
+      var im = new Image(), t = setTimeout(function () { res(false); }, 7000);
+      im.onload = function () {
+        clearTimeout(t);
+        res(im.naturalWidth >= 300 && im.naturalHeight >= 200);
+      };
+      im.onerror = function () { clearTimeout(t); res(false); };
+      im.referrerPolicy = 'no-referrer';
+      im.src = url;
+    });
+  }
+
+  /* Openverse — ملك عام / CC0 بس، عشان من غير ما نكتب مصدر تحت الصورة في المنيو */
+  async function impOpenverse(q) {
+    var out = [];
+    try {
+      var r = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
+        '&license=cc0,pdm&page_size=20&mature=false');
+      if (!r.ok) return out;
+      var j = await r.json();
+      (j.results || []).forEach(function (x) {
+        if (!x || !x.thumbnail || !/^(cc0|pdm)$/.test(String(x.license || '').toLowerCase())) return;
+        var tags = (x.tags || []).map(function (t) { return t.name || ''; }).join(' ');
+        var s = impScore(x.title, tags, x.width, x.height, q);
+        if (!s.ok) return;
+        out.push({ thumb: x.thumbnail, title: x.title || '', total: s.total, from: 'openverse' });
+      });
+    } catch (e) { }
+    return out;
+  }
+
+  /* ويكيميديا كومنز — ملفات الملك العام / CC0 بس */
+  async function impCommons(q) {
+    var out = [];
+    try {
+      var u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+        encodeURIComponent(q) + '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime|extmetadata' +
+        '&iiurlwidth=900&format=json&origin=*';
+      var r = await fetch(u);
+      if (!r.ok) return out;
+      var j = await r.json();
+      var pages = (j.query && j.query.pages) || {};
+      Object.keys(pages).forEach(function (k) {
+        var p = pages[k];
+        var ii = p.imageinfo && p.imageinfo[0];
+        if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime || '')) return;
+        var md = ii.extmetadata || {};
+        var lic = (md.LicenseShortName && md.LicenseShortName.value) || '';
+        if (!/public domain|cc0|pd-|pd\b|no restrictions/i.test(lic)) return;
+        var desc = [(md.ObjectName && md.ObjectName.value) || '', (md.Categories && md.Categories.value) || '',
+          p.title || ''].join(' ');
+        var s = impScore(p.title, desc, ii.thumbwidth, ii.thumbheight, q);
+        if (!s.ok) return;
+        out.push({ thumb: ii.thumburl || ii.url, title: p.title || '', total: s.total, from: 'commons' });
+      });
+    } catch (e) { }
+    return out;
+  }
+
+  async function impSearch(q) {
+    var list = await impOpenverse(q);
+    if (!list.length) list = await impCommons(q);
+    list.sort(function (a, b) { return b.total - a.total; });
+    var out = [];
+    for (var i = 0; i < list.length && out.length < 5; i++) {
+      if (await impImgOk(list[i].thumb)) out.push(list[i]);
+    }
+    return out;
+  }
+
+  async function impCandidates(name, cat) {
+    var q = impQuery(name, cat);
+    if (!q) return { q: null, list: [] };
+    var list = await impSearch(q);
+    if (!list.length && IMP_FALLBACK[q]) {
+      var alts = IMP_FALLBACK[q] || [];
+      for (var i = 0; i < alts.length; i++) {
+        var l2 = await impSearch(alts[i]);
+        if (l2.length) { q = alts[i]; list = l2; break; }
+      }
+    }
+    return { q: q, list: list };
+  }
 
   function impDigits(v) {
     return String(v == null ? '' : v)
@@ -1303,15 +1480,6 @@
     t = t.replace(/,/g, '');
     var n = parseFloat(t);
     return isFinite(n) && n >= 0 ? n : null;
-  }
-  function impQuery(name, cat) {
-    var s = String(name || '').toLowerCase();
-    for (var i = 0; i < IMP_DICT.length; i++) if (s.indexOf(IMP_DICT[i][0]) > -1) return IMP_DICT[i][1];
-    var latin = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (/[a-z]{3,}/.test(latin)) return latin;
-    var c = String(cat || '');
-    for (var j = 0; j < IMP_CAT_HINT.length; j++) if (c.indexOf(IMP_CAT_HINT[j][0]) > -1) return IMP_CAT_HINT[j][1];
-    return 'food';
   }
   function impRows(text) {
     var lines = String(text || '').replace(/\r/g, '').split('\n');
@@ -1353,55 +1521,6 @@
       var ext = (b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace('svg+xml', 'png');
       return new File([b], 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext, { type: b.type });
     } catch (e) { return null; }
-  }
-
-  async function impFindImage(q) {
-    var words = String(q || '').toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; });
-    function score(x) {
-      var t = String(x.title || '').toLowerCase(), s = 0;
-      words.forEach(function (w) { if (t.indexOf(w) > -1) s += 2; });
-      var ratio = (x.width && x.height) ? x.width / x.height : 1;
-      if (Math.abs(ratio - 1.33) < 0.35) s += 1;
-      if ((x.width || 0) >= 600) s += 1;
-      return s;
-    }
-    /* Openverse — public-domain / CC0 only, so no attribution is owed on a commercial menu */
-    try {
-      var r = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
-        '&license=cc0,pdm&page_size=10&mature=false');
-      if (r.ok) {
-        var j = await r.json();
-        var list = (j.results || []).filter(function (x) {
-          return x && x.thumbnail && /^(cc0|pdm)$/.test(String(x.license || '').toLowerCase());
-        }).sort(function (a, b) { return score(b) - score(a); });
-        for (var i = 0; i < Math.min(list.length, 3); i++) {
-          var f = await impBlobFile(list[i].thumbnail);
-          if (f) return f;
-        }
-      }
-    } catch (e) { }
-    /* Wikimedia Commons fallback — public domain / CC0 files only */
-    try {
-      var u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-        encodeURIComponent(q) + '&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|mime|extmetadata' +
-        '&iiurlwidth=900&format=json&origin=*';
-      var r2 = await fetch(u);
-      if (r2.ok) {
-        var j2 = await r2.json();
-        var pages = (j2.query && j2.query.pages) || {};
-        var arr = Object.keys(pages).map(function (k) { return pages[k]; })
-          .sort(function (a, b) { return (a.index || 9) - (b.index || 9); });
-        for (var k = 0; k < arr.length; k++) {
-          var ii = arr[k].imageinfo && arr[k].imageinfo[0];
-          if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime || '')) continue;
-          var lic = (ii.extmetadata && ii.extmetadata.LicenseShortName && ii.extmetadata.LicenseShortName.value) || '';
-          if (!/public domain|cc0|pd-|pd\b|no restrictions/i.test(lic)) continue;
-          var f2 = await impBlobFile(ii.thumburl || ii.url);
-          if (f2) return f2;
-        }
-      }
-    } catch (e) { }
-    return null;
   }
 
   /* ---- ملفات: CSV / XLSX / DOCX (كل القراءة محلية في المتصفح) ---- */
@@ -1486,6 +1605,107 @@
     });
   }
 
+  function impCard(r) {
+    var card = el('div', 'imp-card');
+    var box = el('div', 'imp-thumb');
+    var nm = el('div', 'imp-cname', r.name);
+    var sub = el('div', 'imp-csub', '');
+    var acts = el('div', 'imp-cacts');
+    var chg = el('button', 'imp-mini', 'غيّر الصورة');
+    var del = el('button', 'imp-mini', 'شيلها');
+    acts.appendChild(chg);
+    acts.appendChild(del);
+    card.appendChild(box);
+    card.appendChild(nm);
+    card.appendChild(sub);
+    card.appendChild(acts);
+
+    function paint() {
+      box.innerHTML = '';
+      var cur = (r.idx > -1 && r.cands) ? r.cands[r.idx] : null;
+      if (cur) {
+        var im = el('img');
+        im.loading = 'lazy';
+        im.alt = r.name;
+        im.src = cur.thumb;
+        box.appendChild(im);
+        card.className = 'imp-card';
+        sub.textContent = r.cands.length > 1 ? ('صورة ' + (r.idx + 1) + ' من ' + r.cands.length) : 'صورة واحدة متاحة';
+      } else {
+        box.appendChild(el('span', 'imp-none', 'مفيش صورة مطابقة'));
+        card.className = 'imp-card none';
+        sub.textContent = r.q ? ('دوّرنا على «' + r.q + '»') : 'مش عارف اسمه بالإنجليزي';
+      }
+      chg.disabled = !r.cands || r.cands.length < 2;
+      del.disabled = !cur;
+    }
+    chg.onclick = function () {
+      if (!r.cands || !r.cands.length) return;
+      r.idx = (r.idx + 1 >= r.cands.length) ? -1 : r.idx + 1;
+      paint();
+      if (r.onpaint) r.onpaint();
+    };
+    del.onclick = function () { r.idx = -1; paint(); if (r.onpaint) r.onpaint(); };
+    paint();
+    return { el: card, paint: paint };
+  }
+
+  /* مرحلة الصور: بتجيب لكل صنف كام صورة مطابقة، واللي مش لاقي حاجة بيفضل من غير صورة */
+  async function impImages(list, stage, btn, onDone) {
+    stage.innerHTML = '';
+    var head = el('div', 'imp-count', 'بيدوّر على صور مطابقة…');
+    var bar = el('div', 'imp-bar');
+    var fill = el('i');
+    bar.appendChild(fill);
+    var grid = el('div', 'imp-grid');
+    stage.appendChild(head);
+    stage.appendChild(bar);
+    stage.appendChild(grid);
+
+    var cards = [];
+    list.forEach(function (r) {
+      r.cands = r.cands || [];
+      if (typeof r.idx !== 'number') r.idx = -1;
+      var c = impCard(r);
+      r.onpaint = function () { count(); };
+      cards.push(c);
+      grid.appendChild(c.el);
+    });
+
+    function count() {
+      var n = list.filter(function (x) { return x.idx > -1; }).length;
+      head.textContent = 'الصور جاهزة: ' + n + ' صنف بصورة' +
+        (n < list.length ? ' · ' + (list.length - n) + ' من غير صورة (مفيش مطابقة نضيفة)' : '') +
+        ' — راجعها وغيّر اللي مش عاجبك';
+      if (onDone) onDone(n);
+    }
+
+    var queue = list.slice();
+    var done = 0;
+    async function worker() {
+      while (queue.length) {
+        var r = queue.shift();
+        var res = { q: null, list: [] };
+        try { res = await impCandidates(r.name, r.cat); } catch (e) { }
+        r.q = res.q;
+        r.cands = res.list || [];
+        r.idx = r.cands.length ? 0 : -1;
+        done++;
+        fill.style.width = Math.round((done / list.length) * 100) + '%';
+        head.textContent = 'بيدوّر على صور… ' + done + ' من ' + list.length;
+        var c = cards[list.indexOf(r)];
+        if (c) c.paint();
+        if (done === list.length) { fill.style.width = '100%'; count(); }
+      }
+    }
+    var n = Math.min(3, list.length);
+    var ws = [];
+    for (var i = 0; i < n; i++) ws.push(worker());
+    await Promise.all(ws);
+    btn.disabled = false;
+    btn.textContent = 'دوّر تاني على الصور';
+  }
+
   function importForm() {
     var w = el('div');
     w.appendChild(sheetHead('استيراد أصناف'));
@@ -1522,27 +1742,35 @@
     var preview = el('div', 'imp-prev');
     w.appendChild(preview);
 
-    var toggle = el('label', 'imp-toggle');
-    var cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
-    toggle.appendChild(cb);
-    toggle.appendChild(el('span', '', 'جيب صورة تلقائيًا لكل صنف (صور مجانية الترخيص)'));
-    w.appendChild(toggle);
+    var imgStage = el('div', 'imp-stage');
+    w.appendChild(imgStage);
+
+    var findBtn = el('button', 'btn');
+    findBtn.style.cssText = 'width:100%;margin-top:12px;display:none';
+    findBtn.textContent = 'هات صور للأصناف';
+    w.appendChild(findBtn);
 
     var go = el('button', 'btn accent');
-    go.style.cssText = 'width:100%;margin-top:12px';
-    go.textContent = 'ابدأ الاستيراد';
+    go.style.cssText = 'width:100%;margin-top:10px';
+    go.textContent = 'استورد الأصناف';
     go.disabled = true;
     w.appendChild(go);
 
-    var note = el('p', '', 'تقدر تغيّر أي صورة بعد كده من تعديل الصنف.');
-    note.style.cssText = 'color:var(--muted);font-size:11.5px;margin:10px 0 0;text-align:center';
+    var note = el('p', '', 'راجع صور الأصناف قبل الاستيراد: تقدر تغيّر الصورة أو تشيلها، والصنف اللي مفيش له صورة مطابقة بيتضاف من غير صورة.');
+    note.style.cssText = 'color:var(--muted);font-size:11.5px;margin:10px 0 0;text-align:center;line-height:1.8';
     w.appendChild(note);
 
     var rows = [];
 
+    function takeList() {
+      var room = Math.max(0, itemCap() - S.items.length);
+      return rows.filter(function (r) { return r.ok; }).slice(0, room);
+    }
+
     function refresh() {
       rows = impRows(ta.value);
       preview.innerHTML = '';
+      imgStage.innerHTML = '';
       var ok = rows.filter(function (r) { return r.ok; });
       var bad = rows.length - ok.length;
       var room = Math.max(0, itemCap() - S.items.length);
@@ -1560,6 +1788,9 @@
       });
       if (rows.length > 40) preview.appendChild(el('p', 'imp-more', 'و' + (rows.length - 40) + ' سطر كمان…'));
       go.disabled = !take;
+      findBtn.style.display = take ? '' : 'none';
+      findBtn.disabled = false;
+      findBtn.textContent = 'هات صور للأصناف';
     }
 
     file.onchange = async function () {
@@ -1571,6 +1802,7 @@
       fileMsg.textContent = 'بيقرا الملف…';
       ta.value = '';
       preview.innerHTML = '';
+      imgStage.innerHTML = '';
       try {
         if (/\.(xlsx|xlsm|xls)$/.test(nm)) {
           var XLSX = await impLoadXlsx();
@@ -1597,16 +1829,31 @@
     };
     ta.oninput = refresh;
 
-    go.onclick = function () { runImport(rows, cb.checked, w, go, ta, preview); };
+    findBtn.onclick = function () {
+      var list = takeList();
+      if (!list.length) return;
+      findBtn.disabled = true;
+      findBtn.textContent = 'بيدوّر على الصور…';
+      impImages(list, imgStage, findBtn, function (n) {
+        go.textContent = n ? ('تمام، استورد ' + takeList().length + ' صنف (' + n + ' بصورة)') : 'استورد الأصناف من غير صور';
+      }).catch(function (e) {
+        findBtn.disabled = false;
+        findBtn.textContent = 'دوّر تاني على الصور';
+        notify('مشكلة في جلب الصور: ' + (e && (e.message || e)));
+      });
+    };
+
+    go.onclick = function () { runImport(rows, w, go, ta, preview); };
 
     openSheet(w);
     refresh();
   }
 
-  async function runImport(rows, withImages, sheet, goBtn, ta, preview) {
+  async function runImport(rows, sheet, goBtn, ta, preview) {
     var room = Math.max(0, itemCap() - S.items.length);
     var todo = rows.filter(function (r) { return r.ok; }).slice(0, room);
     if (!todo.length) return;
+    var withImages = todo.filter(function (r) { return r.idx > -1 && r.cands && r.cands[r.idx]; }).length;
 
     goBtn.disabled = true;
     ta.disabled = true;
@@ -1616,7 +1863,9 @@
     var fill = el('i');
     bar.appendChild(fill);
     var line = el('p', 'imp-line', '');
-    preview.appendChild(head); preview.appendChild(bar); preview.appendChild(line);
+    preview.appendChild(head);
+    preview.appendChild(bar);
+    preview.appendChild(line);
 
     function step(done, total, text) {
       fill.style.width = Math.round((done / total) * 100) + '%';
@@ -1665,21 +1914,25 @@
       var arr = (Array.isArray(created) ? created : [created]).filter(function (x) { return x && x.id; });
       arr.forEach(function (it) { S.items.push(it); added++; });
 
-      if (withImages) {
-        var tasks = arr.map(function (it, idx) {
-          return (async function () {
-            step(done + idx, todo.length, 'بيدوّر على صورة لـ «' + it.name + '»…');
-            var f = await impFindImage(impQuery(it.name, ''));
-            if (!f) return;
-            try {
-              var url = await API.upload(f, S.tenant.id);
-              await API.update('items', { id: 'eq.' + it.id }, { image_url: url });
-              it.image_url = url; withImg++;
-            } catch (e) { }
-          })();
-        });
-        await Promise.all(tasks);
-      }
+      /* الصور اللي المستخدم وافق عليها في المعاينة بس */
+      var tasks = [];
+      arr.forEach(function (it, idx) {
+        var r = chunk[idx];
+        if (!r || !(r.idx > -1) || !r.cands || !r.cands[r.idx]) return;
+        var cand = r.cands[r.idx];
+        tasks.push((async function () {
+          step(done, todo.length, 'بيرفع صورة «' + it.name + '»…');
+          var f = await impBlobFile(cand.thumb);
+          if (!f) return;
+          try {
+            var url = await API.upload(f, S.tenant.id);
+            await API.update('items', { id: 'eq.' + it.id }, { image_url: url });
+            it.image_url = url;
+            withImg++;
+          } catch (e) { }
+        })());
+      });
+      if (tasks.length) await Promise.all(tasks);
       done += chunk.length;
       step(done, todo.length, 'اتضاف ' + added + ' من ' + todo.length);
     }

@@ -344,3 +344,19 @@ img{display:block}
 .trow .info .tline{display:flex;align-items:center;gap:6px;min-width:0}
 .trow .info .tline{flex-wrap:wrap;row-gap:2px}
 .pill{font-size:11px;padding:2px 7px;margin-inline-start:0}
+
+/* معاينة صور الاستيراد */
+.imp-stage{margin-top:12px}
+.imp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:4px}
+.imp-card{background:#fff;border:1px solid var(--sand);border-radius:14px;overflow:hidden;padding-bottom:7px}
+.imp-card.none{border-style:dashed;background:var(--bg)}
+.imp-thumb{height:96px;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.imp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.imp-none{font-size:11px;color:var(--muted);text-align:center;padding:0 8px;line-height:1.6}
+.imp-cname{font-size:12px;font-weight:800;padding:6px 9px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-csub{font-size:10.5px;color:var(--muted);padding:2px 9px 0;line-height:1.6;min-height:14px}
+.imp-cacts{display:flex;gap:6px;padding:6px 9px 0}
+.imp-mini{flex:1;border:1px solid var(--sand);background:#fff;color:var(--primary);border-radius:9px;
+  font:700 11px/1 inherit;font-family:inherit;padding:7px 4px;cursor:pointer}
+.imp-mini:disabled{opacity:.4;cursor:default}
+.imp-mini:active{background:var(--bg)}
