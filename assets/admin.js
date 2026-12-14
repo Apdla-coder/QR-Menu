@@ -1404,11 +1404,93 @@
     return null;
   }
 
+  /* ---- ملفات: CSV / XLSX / DOCX (كل القراءة محلية في المتصفح) ---- */
+  function impZipEntry(buf, entry) {
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), eocd = -1;
+    for (var i = u8.length - 22; i >= 0 && i > u8.length - 66000; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return null;
+    var count = dv.getUint16(eocd + 10, true);
+    var off = dv.getUint32(eocd + 16, true);
+    for (var n = 0; n < count; n++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) break;
+      var method = dv.getUint16(off + 10, true);
+      var csize = dv.getUint32(off + 20, true);
+      var nameLen = dv.getUint16(off + 28, true);
+      var extraLen = dv.getUint16(off + 30, true);
+      var cmtLen = dv.getUint16(off + 32, true);
+      var lho = dv.getUint32(off + 42, true);
+      var fname = new TextDecoder('utf-8').decode(u8.subarray(off + 46, off + 46 + nameLen));
+      if (fname === entry) {
+        var lnameLen = dv.getUint16(lho + 26, true);
+        var lextraLen = dv.getUint16(lho + 28, true);
+        var start = lho + 30 + lnameLen + lextraLen;
+        return { method: method, data: u8.subarray(start, start + csize) };
+      }
+      off += 46 + nameLen + extraLen + cmtLen;
+    }
+    return null;
+  }
+
+  async function impUnzipText(buf, entry) {
+    var e = impZipEntry(buf, entry);
+    if (!e) return null;
+    if (e.method === 0) return new TextDecoder('utf-8').decode(e.data);
+    if (typeof DecompressionStream === 'undefined') return null;
+    var stream = new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(stream).text();
+  }
+
+  function impXmlText(v) {
+    return String(v || '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/&amp;/g, '&').trim();
+  }
+
+  /* جدول الوورد -> نص بفواصل تاب، بيمشي على نفس البارسنج بتاع CSV */
+  function impDocxText(xml) {
+    var out = [];
+    var rows = String(xml || '').split(/<w:tr[\s>]/).slice(1);
+    rows.forEach(function (chunk) {
+      var cells = chunk.split(/<w:tc[\s>]/).slice(1).map(function (cell) {
+        var txt = [], re = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g, m;
+        while ((m = re.exec(cell)) !== null) txt.push(m[1]);
+        return impXmlText(txt.join(''));
+      });
+      if (cells.length) out.push(cells.join('\t'));
+    });
+    return out.join('\n');
+  }
+
+  function impLoadXlsx() {
+    return new Promise(function (resolve, reject) {
+      if (window.XLSX) return resolve(window.XLSX);
+      var urls = [
+        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+        'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
+      ];
+      var i = 0;
+      function next() {
+        if (i >= urls.length) return reject(new Error('مكتبة قراءة إكسل مش اتحملت'));
+        var sc = document.createElement('script');
+        sc.src = urls[i++];
+        sc.integrity = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+        sc.crossOrigin = 'anonymous';
+        sc.onload = function () { window.XLSX ? resolve(window.XLSX) : next(); };
+        sc.onerror = function () { sc.remove(); next(); };
+        document.head.appendChild(sc);
+      }
+      next();
+    });
+  }
+
   function importForm() {
     var w = el('div');
     w.appendChild(sheetHead('استيراد أصناف'));
 
-    var hint = el('p', '', 'ارفع ملف CSV من إكسل، أو الصق الصفوف من الشيت على طول. كل سطر: الاسم، السعر، والقسم اختياري.');
+    var hint = el('p', '', 'ارفع ملف إكسل (xlsx) أو وورد (docx) أو CSV زي ما هو، أو الصق الصفوف. كل سطر: الاسم، السعر، والقسم اختياري.');
     hint.style.cssText = 'color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 10px';
     w.appendChild(hint);
 
@@ -1419,12 +1501,18 @@
     w.appendChild(sample);
 
     var fileBox = el('div', 'imp-file');
-    fileBox.innerHTML = ICO.up + '<span>اختار ملف CSV</span>';
+    fileBox.innerHTML = ICO.up + '<span>اختار ملف xlsx / docx / csv</span>';
     var file = el('input');
-    file.type = 'file'; file.accept = '.csv,.txt,.tsv,text/csv,text/plain'; file.style.display = 'none';
+    file.type = 'file';
+    file.accept = '.csv,.txt,.tsv,.xlsx,.xlsm,.xls,.docx,text/csv,text/plain,' +
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,' +
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    file.style.display = 'none';
     fileBox.onclick = function () { file.click(); };
     w.appendChild(fileBox);
     w.appendChild(file);
+    var fileMsg = el('p', 'imp-filemsg', '');
+    w.appendChild(fileMsg);
 
     var ta = el('textarea');
     ta.className = 'imp-ta';
@@ -1474,16 +1562,38 @@
       go.disabled = !take;
     }
 
-    file.onchange = function () {
+    file.onchange = async function () {
       var f = file.files && file.files[0];
       if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () {
-        ta.value = String(rd.result || '');
-        fileBox.querySelector('span').textContent = f.name;
-        refresh();
-      };
-      rd.readAsText(f, 'utf-8');
+      var nm = String(f.name || '').toLowerCase();
+      fileBox.querySelector('span').textContent = f.name;
+      fileMsg.className = 'imp-filemsg';
+      fileMsg.textContent = 'بيقرا الملف…';
+      ta.value = '';
+      preview.innerHTML = '';
+      try {
+        if (/\.(xlsx|xlsm|xls)$/.test(nm)) {
+          var XLSX = await impLoadXlsx();
+          var wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+          var ws = wb.Sheets[wb.SheetNames[0]];
+          var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false, defval: '' });
+          ta.value = aoa.map(function (r) { return r.join('\t'); }).join('\n');
+        } else if (/\.docx$/.test(nm)) {
+          var xml = await impUnzipText(await f.arrayBuffer(), 'word/document.xml');
+          if (!xml) throw new Error('المتصفح ده مش بيدعم قراءة ملفات الوورد. افتح الملف وانسخ الجدول والصقه هنا.');
+          ta.value = impDocxText(xml);
+          if (!ta.value.trim()) throw new Error('مفيش جدول في ملف الوورد ده. حط الأصناف في جدول أو استخدم CSV.');
+        } else {
+          ta.value = await f.text();
+        }
+        var n = impRows(ta.value).filter(function (r) { return r.ok; }).length;
+        fileMsg.textContent = n ? 'اتقري الملف: ' + n + ' صنف جاهز' : 'مفيش أصناف مفهومة في الملف ده';
+      } catch (e) {
+        fileMsg.className = 'imp-filemsg bad';
+        fileMsg.textContent = (e && e.message) || 'مش قادر أقرا الملف ده. جرّب CSV أو الصق الصفوف.';
+        ta.value = '';
+      }
+      refresh();
     };
     ta.oninput = refresh;
 
