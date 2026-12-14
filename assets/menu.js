@@ -503,9 +503,16 @@
       S.cats = cats || [];
       const catName = {};
       S.cats.forEach(function (c) { catName[c.id] = c.name; });
+      const catOrder = {};
+      S.cats.forEach(function (c, idx) { catOrder[c.id] = idx; });
       S.items = (items || []).map(function (i) {
         i.category_name = catName[i.category_id] || '';
         return i;
+      }).sort(function (a, b) {
+        const ca = a.category_id in catOrder ? catOrder[a.category_id] : 999;
+        const cb = b.category_id in catOrder ? catOrder[b.category_id] : 999;
+        if (ca !== cb) return ca - cb;
+        return (Number(a.sort) || 0) - (Number(b.sort) || 0);
       });
       try {
         const offs = await API.select('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
