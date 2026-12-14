@@ -3,56 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#452449">
+<meta name="theme-color" content="#2C1330">
 <title>Tably — دخول</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="تابلّي: منيو كافيهك بكيو ار على الترابيزة. حساب مستقل لكل كافيه، أول ١٤ يوم مجانًا ومن غير كارت.">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="%23452449"/><text x="32" y="45" font-family="system-ui,sans-serif" font-size="36" font-weight="700" fill="%23F5C518" text-anchor="middle">T</text></svg>'>
+<link rel="stylesheet" href="assets/fonts/plex.css?v=5">
 <link rel="stylesheet" href="assets/style.css?v=6">
-<style>
-  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:22px 16px}
-  .box{width:100%;max-width:420px}
-  .brand{text-align:center;margin-bottom:18px}
-  .brand .logo{font-size:42px;color:var(--primary);text-shadow:none;line-height:1}
-  .brand p{color:var(--muted);font-size:13.5px;margin:8px 0 0}
-  .note{margin:16px auto 0;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8;max-width:340px}
-</style>
+<link rel="stylesheet" href="assets/auth.css?v=1">
 </head>
-<body>
-  <div class="box">
-    <div class="brand">
-      <div class="logo">Tably</div>
-      <p>منيو الكافيه على الترابيزة · حساب مستقل لكل كافيه</p>
-    </div>
+<body class="auth-body">
 
-    <div class="card">
-      <h1 id="authTitle" style="font-size:20px;margin:0 0 4px">دخول</h1>
-      <p class="muted" id="authSub" style="margin:0 0 12px;font-size:13px">برقم الموبايل والباسورد.</p>
-      <div id="authMsg"></div>
+<div class="auth-shell">
+
+  <!-- ===== brand side ===== -->
+  <aside class="auth-hero">
+    <div class="hero-in">
+      <div class="hero-brand">
+        <span class="hero-logo">Tably</span>
+        <span class="hero-badge">منيو الكافيه بكيو ار</span>
+      </div>
+
+      <h2 class="hero-title">منيو كافيهك على الترابيزة، <br><span>من غير تطبيق.</span></h2>
+      <p class="hero-sub">كل كافيه ليه صفحة منيو ولينك وسمة خاصة بيه. العميل بيمسح الكيو ار، المنيو بيفتح على طول، والطلب بيوصلك بالترابيزة.</p>
+
+      <ul class="hero-list">
+        <li>
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 20h1M17 21h1"/></svg></span>
+          <div><b>كيو ار لكل ترابيزة</b><em>لينك لوحده لكل ترابيزة، فتعرف الطلب جاي من فين بالظبط.</em></div>
+        </li>
+        <li>
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4z"/><path d="M8 21h8M12 17v4"/><path d="M8 9h5M8 13h8"/></svg></span>
+          <div><b>الطلبات في لوحتك</b><em>الطلب بيوصل في اللوحة على طول، أو على واتساب الكافيه لو اخترت كده.</em></div>
+        </li>
+        <li>
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/><path d="M9.5 7.5h5M9.5 11h5"/></svg></span>
+          <div><b>تعديل من الموبايل</b><em>صنف جديد، سعر، صورة، أو وقفة صنف — كله في ثانية من غير كمبيوتر.</em></div>
+        </li>
+      </ul>
+
+      <div class="hero-foot">
+        <span class="hero-pill">١٤ يوم مجانًا</span>
+        <span class="hero-pill">من غير كارت</span>
+        <span class="hero-pill">إلغاء في أي وقت</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== form side ===== -->
+  <main class="auth-panel">
+    <div class="auth-card">
+      <h1 id="authTitle">أهلاً بيك تاني</h1>
+      <p id="authSub">ادخل برقم الموبايل والباسورد بتاع حساب كافيهك.</p>
+
+      <div id="authMsg" role="status" aria-live="polite"></div>
 
       <div class="field" id="nameField" style="display:none">
-        <label>اسمك أو اسم الكافيه</label>
+        <label for="fullname">اسمك أو اسم الكافيه</label>
         <input id="fullname" type="text" placeholder="كافيه سمايل" autocomplete="organization">
       </div>
 
       <div class="field">
-        <label id="idLabel">رقم الموبايل</label>
+        <label for="email" id="idLabel">رقم الموبايل</label>
         <input id="email" type="text" inputmode="tel" autocomplete="username" placeholder="01012345678" dir="ltr">
       </div>
 
       <div class="field">
-        <label>الباسورد</label>
-        <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" dir="ltr">
+        <label for="password">الباسورد</label>
+        <div class="pass">
+          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" dir="ltr">
+          <button class="peek" id="peek" type="button" aria-label="إظهار الباسورد" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
       </div>
 
-      <button class="btn primary" id="doLogin" style="width:100%;margin-top:6px">دخول</button>
-      <button class="btn" id="toggleMode" style="width:100%;margin-top:8px;background:transparent;color:var(--primary);font-weight:700">أول مرة؟ اعمل حساب</button>
-      <button class="btn" id="forgot" style="width:100%;margin-top:4px;background:transparent;color:var(--muted);font-weight:600;font-size:13px">نسيت الباسورد؟</button>
+      <button class="auth-btn" id="doLogin" type="button">
+        <span class="spin" aria-hidden="true"></span><span class="lbl">دخول</span>
+      </button>
+
+      <button class="link-btn" id="forgot" type="button">نسيت الباسورد؟</button>
+
+      <div class="or"><span>أو</span></div>
+      <button id="toggleMode" type="button">أول مرة؟ اعمل حساب</button>
     </div>
 
-    <p class="note">أول ١٤ يوم مجانًا، ومن غير كارت. العميل مش محتاج حساب: بيمسح الكيو ار اللي على الترابيزة والمنيو بيفتح لوحده.</p>
-  </div>
+    <p class="auth-foot">منيو إلكتروني بكيو ار · كل كافيه على حسابه لوحده · <b>Tably</b> ٢٠٢٦</p>
+  </main>
+
+</div>
 
 <script src="assets/config.js?v=11"></script>
 <script src="assets/api.js?v=5"></script>
-<script src="assets/login.js?v=5"></script>
+<script src="assets/login.js?v=6"></script>
+<script>
+/* password show/hide */
+(function () {
+  var btn = document.getElementById('peek');
+  var inp = document.getElementById('password');
+  if (!btn || !inp) return;
+  btn.addEventListener('click', function () {
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    btn.setAttribute('aria-label', show ? 'إخفاء الباسورد' : 'إظهار الباسورد');
+    inp.focus();
+  });
+})();
+</script>
 </body>
 </html>

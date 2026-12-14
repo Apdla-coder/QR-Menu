@@ -12,7 +12,14 @@
     d.textContent = text;
     box.appendChild(d);
   }
-  function busy(b) { $('doLogin').disabled = b; }
+  function btnLabel(t) {
+    const l = $('doLogin').querySelector('.lbl');
+    if (l) l.textContent = t; else $('doLogin').textContent = t;
+  }
+  function busy(b) {
+    $('doLogin').disabled = b;
+    $('doLogin').classList.toggle('is-busy', b);
+  }
 
   function normPhone(v) {
     let d = String(v || '').replace(/[^0-9]/g, '');
@@ -51,13 +58,16 @@
   function paint() {
     const up = mode === 'signup';
     $('nameField').style.display = up ? '' : 'none';
-    $('authTitle').textContent = up ? 'حساب جديد' : 'دخول';
-    $('authSub').textContent = up ? 'اسمك ورقم موبايلك وباسورد. مفيش إيميل ومفيش تأكيد.' : 'برقم الموبايل والباسورد.';
+    $('authTitle').textContent = up ? 'افتح حساب كافيهك' : 'أهلاً بيك تاني';
+    $('authSub').textContent = up
+      ? 'اسمك ورقم موبايلك وباسورد. الدخول على طول، مفيش إيميل ومفيش تأكيد.'
+      : 'ادخل برقم الموبايل والباسورد بتاع حساب كافيهك.';
     $('idLabel').textContent = up ? 'رقم الموبايل' : 'رقم الموبايل أو الإيميل';
-    $('email').placeholder = up ? '01012345678' : '01012345678 أو name@mail.com';
-    $('doLogin').textContent = up ? 'اعمل الحساب' : 'دخول';
+    $('email').placeholder = '01012345678';
+    btnLabel(up ? 'اعمل الحساب' : 'دخول');
     $('toggleMode').textContent = up ? 'عندي حساب بالفعل' : 'أول مرة؟ اعمل حساب';
     $('forgot').style.display = up ? 'none' : '';
+    document.title = up ? 'Tably — حساب جديد' : 'Tably — دخول';
     msg('');
   }
 
@@ -113,6 +123,9 @@
     }
     busy(false);
   };
+
+  if (/[?&]mode=signup\b/.test(location.search)) mode = 'signup';
+  paint();
 
   $('password').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') $('doLogin').click();
