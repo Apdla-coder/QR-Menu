@@ -30,17 +30,19 @@
   const lighten = (c, t) => mix(c, '#ffffff', t);
   const darken = (c, t) => mix(c, '#000000', t);
 
+  function luma(c) { return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; }
+
   function palette(themeId, customHex) {
     const t = THEMES.filter(function (x) { return x.id === themeId; })[0] || THEMES[0];
     let p = t.p, deep = darken(t.p, .22), bg = t.bg, sa = t.sa, ink = t.ink, mu = t.mu, a = t.a;
     const c = customHex ? hex2rgb(customHex) : null;
-    if (c) {
+    // the theme always owns the page surfaces; a brand colour may only tint them.
+    // near-black / near-white brand colours are unusable as a primary, so they are ignored.
+    if (c && luma(c) > 0.07 && luma(c) < 0.93) {
       p = rgb2hex(c);
       deep = darken(p, .28);
-      bg = mix(p, '#FDF8EF', .93);
-      sa = mix(p, '#F3EADA', .84);
-      ink = darken(p, .72);
-      mu = mix(ink, bg, .45);
+      bg = mix(p, t.bg, .07);
+      sa = mix(p, t.sa, .13);
       a = t.a;
     }
     return {
