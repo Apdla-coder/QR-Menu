@@ -22,9 +22,9 @@ set search_path = public
 as $$
   select case
     when t.is_demo then 'infinity'::timestamptz
-    when t.sub_status = 'active' then coalesce(t.paid_until, 'infinity'::timestamptz) + interval '7 days'
     when t.sub_status = 'trial' then t.trial_ends_at + interval '7 days'
-    else coalesce(t.paid_until, t.trial_ends_at, now()) + interval '7 days'
+    when t.sub_status = 'active' then coalesce(t.paid_until, 'infinity'::timestamptz) + interval '7 days'
+    else greatest(coalesce(t.paid_until, now()), now()) + interval '7 days'
   end
   from public.tenants t
   where t.id = p_tenant
