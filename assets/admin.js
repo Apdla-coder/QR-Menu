@@ -512,6 +512,11 @@
     add.style.width = '48px';
     add.onclick = function () { itemForm(null); };
     bar.appendChild(add);
+
+    const impBtn = el('button', 'btn sm', 'استيراد');
+    impBtn.style.cssText = 'background:#fff;border:1.5px solid var(--sand);color:var(--primary);font-weight:800;white-space:nowrap';
+    impBtn.onclick = function () { importForm(); };
+    bar.appendChild(impBtn);
     view.appendChild(bar);
 
     if (!S.items.length) {
@@ -1252,6 +1257,323 @@
     const ver = el('p', '', 'إصدار: ' + ((window.CFG && CFG.build) || '—'));
     ver.style.cssText = 'text-align:center;color:var(--muted);font-size:11.5px;margin:6px 0 2px';
     view.appendChild(ver);
+  }
+
+
+  /* ---------------- استيراد أصناف بالجملة ---------------- */
+  const IMP_DICT = [
+    ['قهوة تركي', 'turkish coffee'], ['ايس سبانيش', 'iced spanish latte'], ['آيس سبانيش', 'iced spanish latte'],
+    ['قهوة باردة', 'iced coffee'], ['ايس كوفي', 'iced coffee'], ['آيس كوفي', 'iced coffee'],
+    ['ايس لاتيه', 'iced latte'], ['آيس لاتيه', 'iced latte'], ['كولد برو', 'cold brew'],
+    ['هوت شوكليت', 'hot chocolate'], ['شوكولاتة ساخنة', 'hot chocolate'], ['ميلك شيك', 'milkshake'],
+    ['ايس كريم', 'ice cream'], ['آيس كريم', 'ice cream'], ['تشيز كيك', 'cheesecake'],
+    ['ام علي', 'om ali'], ['بسبوسة', 'basbousa'], ['كابتشينو', 'cappuccino'],
+    ['اسبريسو', 'espresso'], ['إسبريسو', 'espresso'], ['امريكانو', 'americano'], ['أمريكانو', 'americano'],
+    ['نسكافيه', 'instant coffee'], ['موكا', 'mocha'], ['لاتيه', 'latte'], ['قهوة', 'coffee'],
+    ['كركديه', 'hibiscus tea'], ['شاي', 'tea'], ['سحلب', 'sahlab'], ['موهيتو', 'mojito'],
+    ['ليمون', 'lemonade'], ['نعناع', 'mint lemonade'], ['برتقال', 'orange juice'],
+    ['مانجو', 'mango juice'], ['فراولة', 'strawberry juice'], ['عصير', 'juice'],
+    ['بطيخ', 'watermelon'], ['مياه', 'water bottle'], ['ماء', 'water bottle'],
+    ['كولا', 'cola'], ['بيبسي', 'pepsi'], ['سفن', '7up'], ['مشروب غازي', 'soft drink'],
+    ['سموذي', 'smoothie'], ['براوني', 'brownie'], ['دونات', 'donut'], ['كرواسون', 'croissant'],
+    ['تيراميسو', 'tiramisu'], ['بان كيك', 'pancakes'], ['وافل', 'waffle'], ['بسكويت', 'cookie'],
+    ['كنافة', 'kunafa'], ['مهلبية', 'muhallebi'], ['كيك', 'cake'], ['جيلاتي', 'gelato'],
+    ['اومليت', 'omelette'], ['أومليت', 'omelette'], ['بيض', 'eggs'], ['توست', 'toast'],
+    ['ساندويتش', 'sandwich'], ['كلوب', 'club sandwich'], ['برجر', 'burger'], ['بيتزا', 'pizza'],
+    ['شاورما', 'shawarma'], ['فطير', 'pie'], ['سلطة', 'salad'], ['بطاطس', 'french fries'],
+    ['فول', 'fava beans'], ['طعمية', 'falafel'], ['كشري', 'koshari'], ['جبنة', 'cheese'],
+    ['زيتون', 'olives'], ['عسل', 'honey'], ['تمر', 'dates'], ['فواكه', 'fruit'],
+    ['مكسرات', 'nuts'], ['شوربة', 'soup'], ['مكرونة', 'pasta'], ['دجاج', 'chicken'],
+    ['لحمة', 'beef'], ['سمك', 'fish'], ['رز', 'rice']
+  ].sort(function (a, b) { return b[0].length - a[0].length; });
+
+  const IMP_CAT_HINT = [
+    ['ساخن', 'coffee cup'], ['بارد', 'iced drink'], ['فطور', 'breakfast'],
+    ['حلو', 'dessert'], ['مشروب', 'drink'], ['ساندويتش', 'sandwich']
+  ];
+
+  function impDigits(v) {
+    return String(v == null ? '' : v)
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); });
+  }
+  function impPrice(v) {
+    var t = impDigits(v).replace(/[^\d.,]/g, '');
+    if (!/\d/.test(t)) return null;
+    t = t.replace(/,/g, '');
+    var n = parseFloat(t);
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+  function impQuery(name, cat) {
+    var s = String(name || '').toLowerCase();
+    for (var i = 0; i < IMP_DICT.length; i++) if (s.indexOf(IMP_DICT[i][0]) > -1) return IMP_DICT[i][1];
+    var latin = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/[a-z]{3,}/.test(latin)) return latin;
+    var c = String(cat || '');
+    for (var j = 0; j < IMP_CAT_HINT.length; j++) if (c.indexOf(IMP_CAT_HINT[j][0]) > -1) return IMP_CAT_HINT[j][1];
+    return 'food';
+  }
+  function impRows(text) {
+    var lines = String(text || '').replace(/\r/g, '').split('\n');
+    var rows = [];
+    lines.forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) return;
+      var delim = line.indexOf('\t') > -1 ? '\t' : (line.indexOf(';') > -1 ? ';' : ',');
+      var cells = line.split(delim).map(function (c) { return c.trim().replace(/^"|"$/g, ''); })
+        .filter(function (c) { return c !== ''; });
+      if (!cells.length) return;
+      if (!rows.length && /اسم|صنف|name|item|سعر|price/i.test(cells.join(' ')) && impPrice(cells.join(' ')) === null) return;
+
+      var price = null, pi = -1;
+      for (var i = 1; i < cells.length; i++) {
+        var p = impPrice(cells[i]);
+        if (p !== null) { price = p; pi = i; break; }
+      }
+      var name = cells[0], cat = '';
+      if (pi === -1) {
+        var m = line.match(/^(.*?)[\s:\-–]+([0-9٠-٩][0-9٠-٩.,]*)\s*$/);
+        if (m) { name = m[1].trim(); price = impPrice(m[2]); }
+      }
+      cells.forEach(function (c, idx) {
+        if (idx === 0 || idx === pi) return;
+        if (impPrice(c) === null && !cat) cat = c;
+      });
+      rows.push({ name: String(name || '').trim(), price: price, cat: cat, ok: !!String(name || '').trim() && price !== null });
+    });
+    return rows;
+  }
+
+  async function impBlobFile(url) {
+    try {
+      var r = await fetch(url, { mode: 'cors' });
+      if (!r.ok) return null;
+      var b = await r.blob();
+      if (!b || b.size < 6000 || !/^image\//.test(b.type || '')) return null;
+      var ext = (b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace('svg+xml', 'png');
+      return new File([b], 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext, { type: b.type });
+    } catch (e) { return null; }
+  }
+
+  async function impFindImage(q) {
+    try {
+      var r = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
+        '&license_type=commercial&page_size=8&mature=false');
+      if (r.ok) {
+        var j = await r.json();
+        var list = (j.results || []).filter(function (x) {
+          return x && x.thumbnail && /^(cc0|pdm|by|by-sa)$/.test(String(x.license || '').toLowerCase());
+        }).sort(function (a, b) {
+          var ra = (a.width && a.height) ? a.width / a.height : 1.3;
+          var rb = (b.width && b.height) ? b.width / b.height : 1.3;
+          return Math.abs(ra - 1.33) - Math.abs(rb - 1.33);
+        });
+        for (var i = 0; i < Math.min(list.length, 3); i++) {
+          var f = await impBlobFile(list[i].thumbnail);
+          if (f) return f;
+        }
+      }
+    } catch (e) { }
+    try {
+      var u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+        encodeURIComponent(q) + '&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*';
+      var r2 = await fetch(u);
+      if (r2.ok) {
+        var j2 = await r2.json();
+        var pages = (j2.query && j2.query.pages) || {};
+        var arr = Object.keys(pages).map(function (k) { return pages[k]; })
+          .sort(function (a, b) { return (a.index || 9) - (b.index || 9); });
+        for (var k = 0; k < arr.length; k++) {
+          var ii = arr[k].imageinfo && arr[k].imageinfo[0];
+          if (!ii || !/^image\/(jpeg|png|webp)$/.test(ii.mime || '')) continue;
+          var f2 = await impBlobFile(ii.thumburl || ii.url);
+          if (f2) return f2;
+        }
+      }
+    } catch (e) { }
+    return null;
+  }
+
+  function importForm() {
+    var w = el('div');
+    w.appendChild(sheetHead('استيراد أصناف'));
+
+    var hint = el('p', '', 'ارفع ملف CSV من إكسل، أو الصق الصفوف من الشيت على طول. كل سطر: الاسم، السعر، والقسم اختياري.');
+    hint.style.cssText = 'color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 10px';
+    w.appendChild(hint);
+
+    var sample = el('div', '', 'كابتشينو, 45, مشروبات ساخنة\nتشيز كيك, 60, حلويات');
+    sample.style.cssText = 'background:var(--bg);border:1px dashed var(--sand);border-radius:12px;padding:9px 11px;' +
+      'font:600 11.5px/1.9 ui-monospace,SFMono-Regular,monospace;direction:ltr;text-align:left;color:var(--muted);' +
+      'white-space:pre;overflow:auto;margin-bottom:12px';
+    w.appendChild(sample);
+
+    var fileBox = el('div', 'imp-file');
+    fileBox.innerHTML = ICO.up + '<span>اختار ملف CSV</span>';
+    var file = el('input');
+    file.type = 'file'; file.accept = '.csv,.txt,.tsv,text/csv,text/plain'; file.style.display = 'none';
+    fileBox.onclick = function () { file.click(); };
+    w.appendChild(fileBox);
+    w.appendChild(file);
+
+    var ta = el('textarea');
+    ta.className = 'imp-ta';
+    ta.placeholder = 'أو الصق هنا من إكسل…';
+    w.appendChild(ta);
+
+    var preview = el('div', 'imp-prev');
+    w.appendChild(preview);
+
+    var toggle = el('label', 'imp-toggle');
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
+    toggle.appendChild(cb);
+    toggle.appendChild(el('span', '', 'جيب صورة تلقائيًا لكل صنف (صور مجانية الترخيص)'));
+    w.appendChild(toggle);
+
+    var go = el('button', 'btn accent');
+    go.style.cssText = 'width:100%;margin-top:12px';
+    go.textContent = 'ابدأ الاستيراد';
+    go.disabled = true;
+    w.appendChild(go);
+
+    var note = el('p', '', 'تقدر تغيّر أي صورة بعد كده من تعديل الصنف.');
+    note.style.cssText = 'color:var(--muted);font-size:11.5px;margin:10px 0 0;text-align:center';
+    w.appendChild(note);
+
+    var rows = [];
+
+    function refresh() {
+      rows = impRows(ta.value);
+      preview.innerHTML = '';
+      var ok = rows.filter(function (r) { return r.ok; });
+      var bad = rows.length - ok.length;
+      var room = Math.max(0, itemCap() - S.items.length);
+      var take = Math.min(ok.length, room);
+      var head = el('div', 'imp-count', ok.length + ' صنف جاهز' +
+        (bad ? ' · ' + bad + ' سطر مش مفهوم' : '') +
+        (take < ok.length ? ' · هيتضاف ' + take + ' بس (حد خطتك ' + itemCap() + ' صنف)' : ''));
+      preview.appendChild(head);
+      rows.slice(0, 40).forEach(function (r) {
+        var row = el('div', 'imp-row' + (r.ok ? '' : ' bad'));
+        row.appendChild(el('b', '', r.name || '—'));
+        row.appendChild(el('span', '', r.price !== null ? money(r.price) : 'من غير سعر'));
+        if (r.cat) row.appendChild(el('i', '', r.cat));
+        preview.appendChild(row);
+      });
+      if (rows.length > 40) preview.appendChild(el('p', 'imp-more', 'و' + (rows.length - 40) + ' سطر كمان…'));
+      go.disabled = !take;
+    }
+
+    file.onchange = function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        ta.value = String(rd.result || '');
+        fileBox.querySelector('span').textContent = f.name;
+        refresh();
+      };
+      rd.readAsText(f, 'utf-8');
+    };
+    ta.oninput = refresh;
+
+    go.onclick = function () { runImport(rows, cb.checked, w, go, ta, preview); };
+
+    openSheet(w);
+    refresh();
+  }
+
+  async function runImport(rows, withImages, sheet, goBtn, ta, preview) {
+    var room = Math.max(0, itemCap() - S.items.length);
+    var todo = rows.filter(function (r) { return r.ok; }).slice(0, room);
+    if (!todo.length) return;
+
+    goBtn.disabled = true;
+    ta.disabled = true;
+    preview.innerHTML = '';
+    var head = el('div', 'imp-count', 'بيستورد ' + todo.length + ' صنف…');
+    var bar = el('div', 'imp-bar');
+    var fill = el('i');
+    bar.appendChild(fill);
+    var line = el('p', 'imp-line', '');
+    preview.appendChild(head); preview.appendChild(bar); preview.appendChild(line);
+
+    function step(done, total, text) {
+      fill.style.width = Math.round((done / total) * 100) + '%';
+      line.textContent = text;
+    }
+
+    var catCache = {};
+    (S.cats || []).forEach(function (c) { catCache[String(c.name).trim()] = c.id; });
+    async function catId(name) {
+      var key = String(name || '').trim();
+      if (!key) return (S.cats && S.cats[0]) ? S.cats[0].id : null;
+      if (catCache[key]) return catCache[key];
+      try {
+        var r = await API.insert('categories', { tenant_id: S.tenant.id, name: key, sort: (S.cats || []).length });
+        var c = Array.isArray(r) ? r[0] : r;
+        if (c && c.id) { S.cats.push(c); catCache[key] = c.id; return c.id; }
+      } catch (e) { }
+      return null;
+    }
+
+    var added = 0, withImg = 0, failed = 0, done = 0;
+    for (var i = 0; i < todo.length; i += 5) {
+      var chunk = todo.slice(i, i + 5);
+      var payload = [];
+      for (var j = 0; j < chunk.length; j++) {
+        payload.push({
+          tenant_id: S.tenant.id,
+          category_id: await catId(chunk[j].cat),
+          name: chunk[j].name,
+          price: chunk[j].price,
+          available: true,
+          sort: S.items.length + j
+        });
+      }
+      step(done, todo.length, 'بيضيف ' + (done + 1) + '–' + (done + chunk.length) + ' من ' + todo.length + '…');
+      var created;
+      try {
+        created = await API.insert('items', payload);
+      } catch (e) {
+        var m = (e && e.message) || '';
+        if (/plan item limit/i.test(m)) { line.textContent = 'وصلت لحد الأصناف في خطتك (' + itemCap() + ' صنف).'; break; }
+        failed += chunk.length; done += chunk.length;
+        step(done, todo.length, 'مشكلة في ' + chunk.length + ' صنف، كمّلنا الباقي');
+        continue;
+      }
+      var arr = (Array.isArray(created) ? created : [created]).filter(function (x) { return x && x.id; });
+      arr.forEach(function (it) { S.items.push(it); added++; });
+
+      if (withImages) {
+        var tasks = arr.map(function (it, idx) {
+          return (async function () {
+            step(done + idx, todo.length, 'بيدوّر على صورة لـ «' + it.name + '»…');
+            var f = await impFindImage(impQuery(it.name, ''));
+            if (!f) return;
+            try {
+              var url = await API.upload(f, S.tenant.id);
+              await API.update('items', { id: 'eq.' + it.id }, { image_url: url });
+              it.image_url = url; withImg++;
+            } catch (e) { }
+          })();
+        });
+        await Promise.all(tasks);
+      }
+      done += chunk.length;
+      step(done, todo.length, 'اتضاف ' + added + ' من ' + todo.length);
+    }
+
+    step(todo.length, todo.length, 'خلصنا: ' + added + ' صنف' + (withImages ? ' · ' + withImg + ' بصورة' : '') +
+      (failed ? ' · ' + failed + ' فشلوا' : ''));
+    head.textContent = 'الاستيراد خلص';
+    renderItems();
+    renderStats();
+    var doneBtn = el('button', 'btn accent');
+    doneBtn.style.cssText = 'width:100%;margin-top:12px';
+    doneBtn.textContent = 'تمام، وريني الأصناف';
+    doneBtn.onclick = function () { closeSheet(); };
+    sheet.appendChild(doneBtn);
   }
 
   boot().catch(function (e) {
