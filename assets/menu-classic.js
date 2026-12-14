@@ -363,6 +363,36 @@
     }
   }
 
+  /* top announcement bar: the biggest live offer */
+  function renderAnn() {
+    const bar = $('ann');
+    if (!bar) return;
+    const list = (S.offers || []).filter(function (o) { return o && o.is_active !== false; });
+    if (!list.length) { bar.classList.add('hide'); return; }
+    list.sort(function (a, b) {
+      const sa = a.price_before ? Math.max(0, Number(a.price_before) - Number(a.price_after)) : 0;
+      const sb = b.price_before ? Math.max(0, Number(b.price_before) - Number(b.price_after)) : 0;
+      if (sb !== sa) return sb - sa;
+      return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    });
+    const o = list[0];
+    const txt = $('annTxt');
+    if (txt) txt.textContent = 'عرض: ' + o.title + ' بـ' + money(o.price_after);
+    bar.classList.remove('hide');
+    if (!bar.dataset.wired) {
+      bar.dataset.wired = '1';
+      const go = function () {
+        const sec = $('featuredSec');
+        if (sec && !sec.classList.contains('hide')) { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      bar.addEventListener('click', go);
+      bar.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+      });
+    }
+  }
+
   /* ---------- boot ---------- */
   async function boot() {
     if (!slug) {
@@ -404,6 +434,11 @@
         i.category_name = catName[i.category_id] || '';
         return i;
       });
+      try {
+        const offs = await API.selectPublic('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
+        S.offers = Array.isArray(offs) ? offs : [];
+      } catch (e) { S.offers = []; }
+      renderAnn();
       loadCart();
       renderChips();
       renderFeatured();

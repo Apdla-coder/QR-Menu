@@ -422,6 +422,35 @@
     f.forEach(function (i, idx) { row.appendChild(card(i, true, idx)); });
   }
 
+  /* top announcement bar: the biggest live offer, tap -> offers section */
+  function renderAnn() {
+    const bar = $('ann');
+    if (!bar) return;
+    const list = (S.offers || []).filter(function (o) { return o && o.is_active !== false; });
+    if (!list.length) { bar.classList.add('hide'); return; }
+    list.sort(function (a, b) {
+      const sa = a.price_before ? Math.max(0, Number(a.price_before) - Number(a.price_after)) : 0;
+      const sb = b.price_before ? Math.max(0, Number(b.price_before) - Number(b.price_after)) : 0;
+      if (sb !== sa) return sb - sa;
+      return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    });
+    const o = list[0];
+    const txt = $('annTxt');
+    if (txt) txt.textContent = 'عرض: ' + o.title + ' بـ' + money(o.price_after);
+    bar.classList.remove('hide');
+    if (!bar.dataset.wired) {
+      bar.dataset.wired = '1';
+      const go = function () {
+        const sec = $('offersSec');
+        if (sec && !sec.classList.contains('hide')) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      bar.addEventListener('click', go);
+      bar.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+      });
+    }
+  }
+
   function renderBar() {
     const bar = $('bar');
     bar.innerHTML = '';
@@ -479,6 +508,7 @@
       }
       S.tenant = t[0];
       document.title = S.tenant.name;
+      if ($('tname')) $('tname').textContent = S.tenant.name;
       if (S.tenant.status !== 'active') {
         $('main').innerHTML = '<p class="mempty">المنيو متوقف مؤقتًا.</p>';
         $('bar').classList.add('hide');
@@ -495,7 +525,7 @@
         $('logo').appendChild(lg);
       } else {
         $('logo').innerHTML = '';
-        $('logo').appendChild(el('b', '', S.tenant.name));
+        $('logo').appendChild(el('span', 'lmono', (S.tenant.name || '?').trim().charAt(0)));
       }
       $('sub').textContent = S.tenant.address || 'قهوة ومشروبات وحلويات';
 
@@ -521,6 +551,7 @@
       } catch (e) { S.offers = []; }
       loadCart();
       renderOffers();
+      renderAnn();
       renderChips();
       renderFeatured();
       renderList();

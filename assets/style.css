@@ -271,3 +271,14 @@ img{display:block}
   .printhead{display:block!important;text-align:center;margin:0 0 6mm}
 }
 .printhead{display:none}
+
+/* top announcement bar */
+.ann{background:var(--card);border-bottom:1px solid rgba(43,26,46,.08);cursor:pointer}
+.ann.hide{display:none}
+.ann:active{background:var(--bg)}
+.annIn{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:7px;
+  height:34px;padding:0 16px;font-size:12px;font-weight:700;color:var(--primary);
+  white-space:nowrap;overflow:hidden}
+.annTxt{overflow:hidden;text-overflow:ellipsis}
+.adot{width:6px;height:6px;border-radius:50%;background:var(--red);flex:0 0 auto}
+.achev{width:14px;height:14px;flex:0 0 auto;opacity:.75}
