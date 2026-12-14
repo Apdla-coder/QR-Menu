@@ -57,6 +57,7 @@ begin
     taken_at = excluded.taken_at;
 end $$;
 
+revoke execute on function public.demo_snapshot_take() from public, anon;
 grant execute on function public.demo_snapshot_take() to authenticated;
 
 create or replace function public.demo_reset()
@@ -106,7 +107,7 @@ begin
   update public.tenants set demo_reset_at = now() where id = t;
 end $$;
 
-grant execute on function public.demo_reset() to authenticated;
+revoke execute on function public.demo_reset() from public, anon, authenticated;
 
 create or replace function public.menu_state(p_slug text)
 returns jsonb
