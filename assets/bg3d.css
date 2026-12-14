@@ -1,0 +1,85 @@
+/* ===== Tably 3D scene backgrounds =====================================
+   Pre-rendered transparent layers moved with transforms only.
+   No WebGL, no runtime 3D, no per-frame JS layout work.
+   ==================================================================== */
+html{background:var(--bg)}
+body.bg3d-on{background:transparent}
+/* the scene reads through the cards, so depth survives a dense menu.
+   White stays 92% opaque: ink text keeps >7:1 contrast. */
+body.bg3d-on{--m-surface:rgba(255,255,255,.92)}
+
+.bg3d{
+  position:fixed; inset:0; z-index:-1; overflow:hidden;
+  pointer-events:none; background:var(--bg);
+  /* palette mixed in by JS from the tenant theme */
+  background-image:var(--bggrad,none);
+}
+.bg3d .pl{position:absolute; inset:-10% -4%; will-change:transform;
+  transform:translate3d(0,calc(var(--sy,0) * 1px * var(--k,.08)),0)}
+/* page-anchored layer: props sit in the real gaps between sections */
+.bg3d .doc{position:absolute; inset:auto; left:0; right:0; top:0; height:100%;
+  will-change:transform; transform:translate3d(0,calc(var(--sy,0) * 1px),0)}
+.bg3d .o{
+  position:absolute; display:block;
+  opacity:var(--o,.5);
+  filter:blur(var(--b,0px));
+  animation:bgDriftA var(--dur,28s) ease-in-out infinite alternate;
+  animation-delay:var(--del,0s);
+  transform:translateZ(0);
+}
+.bg3d .o img{display:block; width:100%; height:auto; user-select:none; -webkit-user-drag:none}
+.bg3d .o.sh{filter:blur(var(--b,0px)) drop-shadow(0 26px 30px rgba(58,30,12,.16))}
+
+@keyframes bgDriftA{from{transform:translate3d(0,0,0) rotate(-3deg)}to{transform:translate3d(16px,-24px,0) rotate(4deg)}}
+@keyframes bgDriftB{from{transform:translate3d(0,0,0) rotate(4deg)}to{transform:translate3d(-18px,18px,0) rotate(-5deg)}}
+@keyframes bgDriftC{from{transform:translate3d(0,8px,0) rotate(-1.5deg)}to{transform:translate3d(12px,-14px,0) rotate(2.5deg)}}
+
+/* ---- concept B: calm light ---- */
+.bg3d .sweep{
+  position:absolute; inset:-45% -60%;
+  background:linear-gradient(102deg,rgba(255,255,255,0) 36%,rgba(255,255,255,.5) 49%,rgba(255,255,255,0) 63%);
+  animation:bgSweep 13s cubic-bezier(.5,0,.5,1) infinite;
+  opacity:.45;
+}
+@keyframes bgSweep{0%{transform:translate3d(-26%,0,0)}55%,100%{transform:translate3d(26%,0,0)}}
+.bg3d .blob{position:absolute;opacity:var(--o,.5);filter:blur(var(--b,24px));
+  animation:bgDriftB var(--dur,34s) ease-in-out infinite alternate;
+  background:var(--bc,#fff); aspect-ratio:1/1;
+  -webkit-mask-image:var(--bm); mask-image:var(--bm);
+  -webkit-mask-size:100% 100%; mask-size:100% 100%;
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat}
+.bg3d .grain{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply;
+  background:url(bg3d/grain.webp) repeat;background-size:150px 150px}
+.bg3d .vig{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,transparent 55%,rgba(60,30,10,.05) 100%)}
+
+/* ---- concept C: one scene per group ---- */
+.bg3d .scene{position:absolute;inset:0;opacity:0;transition:opacity .75s cubic-bezier(.22,.61,.36,1)}
+.bg3d .scene.on{opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  .bg3d .o,.bg3d .blob,.bg3d .sweep{animation:none!important}
+  .bg3d .scene{transition:none}
+}
+
+/* ---- option d: hero shelf with real 3D objects ---- */
+.hero3d{
+  position:relative; height:80px; max-width:520px; margin:2px auto 4px;
+  overflow:visible; pointer-events:none;
+}
+.hero3d.hero-gap{margin-bottom:11px}
+.hero3d .ho{
+  position:absolute; bottom:-2px; animation-duration:7.5s;
+  animation-iteration-count:infinite; animation-timing-function:ease-in-out;
+  animation-direction:alternate;
+  filter:drop-shadow(0 9px 12px rgba(58,30,12,.16)) drop-shadow(0 2px 2px rgba(58,30,12,.20));
+  transform:translateZ(0);
+}
+.hero3d .ho img{display:block;width:100%;height:auto}
+.hero3d .heroShadow{
+  position:absolute; left:0; right:0; bottom:-10px; height:26px;
+  background:radial-gradient(50% 100% at 50% 0%,rgba(58,30,12,.10),rgba(58,30,12,0) 72%);
+}
+@keyframes heroA{from{transform:translate3d(0,1px,0) rotate(-1.6deg)}to{transform:translate3d(4px,-3px,0) rotate(1.4deg)}}
+@keyframes heroB{from{transform:translate3d(0,-2px,0) rotate(1.2deg)}to{transform:translate3d(-3px,2px,0) rotate(-1.2deg)}}
+@keyframes heroC{from{transform:translate3d(0,1px,0) rotate(1deg)}to{transform:translate3d(-4px,-3px,0) rotate(-1.6deg)}}
+@media (prefers-reduced-motion:reduce){.hero3d .ho{animation:none!important}}
