@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tably</title>
+<link rel="icon" href="data:,">
+<script>
+  (function () {
+    var here = location.pathname;
+    var isMenu = /menu/i.test(here);
+    var q = location.search || '';
+    location.replace(isMenu ? 'menu.html' + q : './');
+  })();
+</script>
+<style>
+  html,body{margin:0;height:100%;background:#FBF4E6;color:#2B1A2E;
+    font:600 15px/1.7 system-ui,-apple-system,sans-serif;direction:rtl}
+  .box{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+  a{color:#452449}
+</style>
+</head>
+<body>
+  <div class="box">
+    <p>الصفحة دي اتقفلت. بنوديك على Tably… <a href="./">اضغط هنا لو ما فتحش لوحده</a></p>
+  </div>
+</body>
+</html>
