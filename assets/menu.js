@@ -590,8 +590,18 @@
         document.title = S.tenant.name;
         if ($('tname')) $('tname').textContent = S.tenant.name;
         $('sub').textContent = S.tenant.name;
-        $('main').innerHTML = '<p class="mempty">المنيو متوقف مؤقتًا.</p>';
+        const m = $('main');
+        m.innerHTML = '';
+        const box = el('div', 'merr');
+        const h = el('p', 'mempty', 'المنيو متوقف مؤقتًا');
+        h.style.cssText = 'font-size:18px;font-weight:800;color:var(--ink);margin:0';
+        box.appendChild(h);
+        const p2 = el('p', '', 'كلم الكافيه لو محتاج تعرف حاجة.');
+        p2.style.cssText = 'color:var(--muted);font-size:13px;margin:8px 0 0';
+        box.appendChild(p2);
+        m.appendChild(box);
         $('bar').classList.add('hide');
+        if ($('sticky')) $('sticky').classList.add('hide');
         $('chips').innerHTML = '';
         return;
       }
