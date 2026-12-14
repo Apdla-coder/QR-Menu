@@ -8,8 +8,8 @@
 <link rel="icon" href="data:,">
 <script>
   (function () {
-    var here = location.pathname;
-    var isMenu = /menu/i.test(here);
+    var last = (location.pathname.split('/').pop() || '').toLowerCase();
+    var isMenu = last.indexOf('menu') === 0;
     var q = location.search || '';
     location.replace(isMenu ? 'menu.html' + q : './');
   })();
