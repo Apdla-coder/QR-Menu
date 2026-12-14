@@ -24,7 +24,7 @@
     opts = opts || {};
     const sess = store.get();
     const headers = Object.assign({ apikey: K }, opts.headers || {});
-    if (sess && sess.access_token) headers.Authorization = 'Bearer ' + sess.access_token;
+    if (sess && sess.access_token && !opts.anon) headers.Authorization = 'Bearer ' + sess.access_token;
     if (opts.json !== undefined) {
       headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(opts.json);
@@ -96,6 +96,12 @@
 
     async select(table, params) {
       return authFetch('/rest/v1/' + table + qs(params));
+    },
+    async selectPublic(table, params) {
+      return raw('/rest/v1/' + table + qs(params), { anon: true });
+    },
+    async rpcPublic(fn, args) {
+      return raw('/rest/v1/rpc/' + fn, { anon: true, method: 'POST', json: args || {} });
     },
     async insert(table, row) {
       return authFetch('/rest/v1/' + table, { method: 'POST', json: row, headers: { Prefer: 'return=representation' } });

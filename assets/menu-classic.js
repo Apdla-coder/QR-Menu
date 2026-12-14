@@ -174,7 +174,7 @@
           errBox.textContent = '';
           try {
             const payload = Object.keys(S.cart).map(function (id) { return { id: id, qty: S.cart[id] }; });
-            const r = await API.rpc('place_order', {
+            const r = await API.rpcPublic('place_order', {
               p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null
             });
             S.cart = {}; saveCart(); renderBar();
@@ -370,7 +370,7 @@
       return;
     }
     try {
-      const t = await API.select('tenants', { select: '*', slug: 'eq.' + slug, limit: 1 });
+      const t = await API.selectPublic('tenants', { select: '*', slug: 'eq.' + slug, limit: 1 });
       if (!t || !t.length) {
         $('main').innerHTML = '<p style="text-align:center;color:var(--muted);padding:40px 10px">المنيو مش موجود.</p>';
         $('bar').classList.add('hide');
@@ -395,8 +395,8 @@
         $('logo').textContent = S.tenant.name;
       }
       $('sub').textContent = S.tenant.address || 'قهوة ومشروبات وحلويات';
-      const cats = await API.select('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
-      const items = await API.select('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
+      const cats = await API.selectPublic('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
+      const items = await API.selectPublic('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
       S.cats = cats || [];
       const catName = {};
       S.cats.forEach(function (c) { catName[c.id] = c.name; });

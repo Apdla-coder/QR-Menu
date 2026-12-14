@@ -7,6 +7,7 @@
 
   const S = { tenant: null, cats: [], items: [], offers: [], filter: 'all', q: '', cart: {} };
   let lastCount = -1;
+  let retried = false;
 
   const ICO = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -189,7 +190,7 @@
           errBox.textContent = '';
           try {
             const payload = Object.keys(S.cart).map(function (id) { return { id: id, qty: S.cart[id] }; });
-            const r = await API.rpc('place_order', {
+            const r = await API.rpcPublic('place_order', {
               p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null
             });
             S.cart = {}; saveCart(); renderBar();
@@ -470,7 +471,7 @@
       return;
     }
     try {
-      const t = await API.select('tenants', { select: '*', slug: 'eq.' + slug, limit: 1 });
+      const t = await API.selectPublic('tenants', { select: '*', slug: 'eq.' + slug, limit: 1 });
       if (!t || !t.length) {
         $('main').innerHTML = '<p class="mempty">المنيو مش موجود.</p>';
         $('bar').classList.add('hide');
@@ -498,8 +499,8 @@
       }
       $('sub').textContent = S.tenant.address || 'قهوة ومشروبات وحلويات';
 
-      const cats = await API.select('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
-      const items = await API.select('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
+      const cats = await API.selectPublic('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
+      const items = await API.selectPublic('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
       S.cats = cats || [];
       const catName = {};
       S.cats.forEach(function (c) { catName[c.id] = c.name; });
@@ -515,7 +516,7 @@
         return (Number(a.sort) || 0) - (Number(b.sort) || 0);
       });
       try {
-        const offs = await API.select('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
+        const offs = await API.selectPublic('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
         S.offers = Array.isArray(offs) ? offs : [];
       } catch (e) { S.offers = []; }
       loadCart();
@@ -529,11 +530,23 @@
       });
       if (tableCode) $('sub').textContent = (S.tenant.address ? S.tenant.address + ' · ' : '') + 'ترابيزة ' + tableCode;
     } catch (e) {
-      $('main').innerHTML = '<p class="mempty">المنيو مش متاح دلوقتي. جرّب تاني بعد شوية.</p>';
-      $('bar').classList.add('hide');
-      $('chips').innerHTML = '';
       console.error(e);
+      if (!retried) { retried = true; setTimeout(function () { boot(); }, 900); return; }
+      showError();
     }
+  }
+
+  function showError() {
+    const m = $('main');
+    m.innerHTML = '';
+    const box = el('div', 'merr');
+    box.appendChild(el('p', 'mempty', 'مش قادر أحمّل المنيو دلوقتي. اتأكد إن النت شغال وجرّب تاني.'));
+    const b = el('button', 'mretry', 'جرّب تاني');
+    b.onclick = function () { b.disabled = true; b.textContent = 'بحمّل...'; location.reload(); };
+    box.appendChild(b);
+    m.appendChild(box);
+    $('bar').classList.add('hide');
+    $('chips').innerHTML = '';
   }
 
   boot();
