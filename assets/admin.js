@@ -1,7 +1,7 @@
 /* café owner dashboard */
 (function () {
   const $ = function (id) { return document.getElementById(id); };
-  const S = { profile: null, tenant: null, cats: [], items: [], tables: [], orders: [], view: 'items', q: '', draft: null, authMode: 'login', oFilter: 'open', repDays: 1 };
+  const S = { profile: null, tenant: null, cats: [], items: [], offers: [], tables: [], orders: [], view: 'items', q: '', draft: null, authMode: 'login', oFilter: 'open', repDays: 1 };
   let ordersTimer = null;
 
   const ICO = {
@@ -169,6 +169,10 @@
     S.cats = (Array.isArray(cats) ? cats : []).slice().sort(bySort);
     S.items = (Array.isArray(items) ? items : []).slice().sort(bySort);
     S.tables = Array.isArray(tables) ? tables : [];
+    try {
+      const offs = await API.select('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
+      S.offers = Array.isArray(offs) ? offs : [];
+    } catch (e) { S.offers = []; }
     renderStats();
     loadOrders();
   }
@@ -431,6 +435,7 @@
     if (ordersTimer) { clearInterval(ordersTimer); ordersTimer = null; }
     if (v === 'items') renderItems();
     if (v === 'cats') renderCats();
+    if (v === 'offers') renderOffers();
     if (v === 'orders') renderOrders();
     if (v === 'reports') renderReports();
     if (v === 'settings') renderSettings();
@@ -749,6 +754,178 @@
       S.cats = arr;
       renderCats();
     } catch (e) { alert(e.message); }
+  }
+
+  /* ---------------- offers ---------------- */
+  function offersSorted() {
+    return (Array.isArray(S.offers) ? S.offers : []).slice().sort(function (a, b) {
+      return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    });
+  }
+
+  function renderOffers() {
+    const view = $('view');
+    view.innerHTML = '';
+
+    const top = el('div');
+    top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px';
+    const hint = el('span', '', 'العروض بتظهر في أول المنيو للعميل.');
+    hint.style.cssText = 'font-size:12px;color:var(--muted)';
+    const add = el('button', 'btn accent sm', 'عرض جديد');
+    add.onclick = function () { offerForm(null); };
+    top.appendChild(hint); top.appendChild(add);
+    view.appendChild(top);
+
+    const list = offersSorted();
+    if (!list.length) {
+      const p = el('p', '', 'مفيش عروض لسه. اضغط «عرض جديد» تضيف أول عرض.');
+      p.style.cssText = 'color:var(--muted);text-align:center;padding:20px 0';
+      view.appendChild(p);
+    }
+
+    list.forEach(function (o, idx) {
+      const row = el('div', 'irow');
+      const th = el('div', 'thumb');
+      if (o.image_url) { const im = el('img'); im.src = o.image_url; th.appendChild(im); }
+      else th.innerHTML = ICO.cup;
+      row.appendChild(th);
+
+      const info = el('div', 'info');
+      const b = el('b', '', o.title);
+      if (o.is_active === false) b.style.color = 'var(--muted)';
+      info.appendChild(b);
+      const before = Number(o.price_before) || 0;
+      const after = Number(o.price_after) || 0;
+      info.appendChild(el('span', '', before > after ? money(before) + ' ← ' + money(after) : money(after)));
+      row.appendChild(info);
+
+      row.appendChild(switchEl(o.is_active !== false, async function (on) {
+        try { await API.update('offers', { id: 'eq.' + o.id }, { is_active: on }); o.is_active = on; }
+        catch (e) { alert(e.message); }
+      }));
+
+      const acts = el('div', 'acts acts2');
+      const up = el('button', 'mini'); up.innerHTML = ICO.up; up.disabled = idx === 0;
+      up.onclick = function () { moveOffer(idx, -1); };
+      const dn = el('button', 'mini'); dn.innerHTML = ICO.down; dn.disabled = idx === list.length - 1;
+      dn.onclick = function () { moveOffer(idx, 1); };
+      const ed = el('button', 'mini'); ed.innerHTML = ICO.pencil;
+      ed.onclick = function () { offerForm(o); };
+      const del = el('button', 'mini danger'); del.innerHTML = ICO.trash;
+      del.onclick = async function () {
+        if (!confirm('تحذف عرض "' + o.title + '"؟')) return;
+        try {
+          await API.remove('offers', { id: 'eq.' + o.id });
+          S.offers = S.offers.filter(function (x) { return x.id !== o.id; });
+          renderOffers();
+        } catch (e) { alert(e.message); }
+      };
+      acts.appendChild(up); acts.appendChild(dn); acts.appendChild(ed); acts.appendChild(del);
+      row.appendChild(acts);
+      view.appendChild(row);
+    });
+  }
+
+  async function moveOffer(idx, dir) {
+    const arr = offersSorted();
+    const j = idx + dir;
+    if (j < 0 || j >= arr.length) return;
+    const t = arr[idx]; arr[idx] = arr[j]; arr[j] = t;
+    try {
+      for (let k = 0; k < arr.length; k++) {
+        if (Number(arr[k].sort_order) !== k) await API.update('offers', { id: 'eq.' + arr[k].id }, { sort_order: k });
+        arr[k].sort_order = k;
+      }
+      S.offers = arr;
+      renderOffers();
+    } catch (e) { alert(e.message); }
+  }
+
+  function offerForm(o) {
+    const isNew = !o;
+    const d = Object.assign({ title: '', description: '', price_before: '', price_after: '', image_url: null, is_active: true }, o || {});
+    const w = el('div');
+    w.appendChild(sheetHead(isNew ? 'عرض جديد' : 'تعديل العرض'));
+
+    const up = el('div', 'upload');
+    const paint = function () {
+      up.innerHTML = '';
+      if (d.image_url) { const im = el('img'); im.src = d.image_url; up.appendChild(im); }
+      else up.innerHTML = ICO.cup;
+      const cam = el('div', 'cam');
+      cam.innerHTML = ICO.cam + '<span>صورة العرض</span>';
+      up.appendChild(cam);
+    };
+    paint();
+    const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none';
+    up.onclick = function () { file.click(); };
+    file.onchange = async function () {
+      if (!file.files[0]) return;
+      const cam = up.querySelector('.cam');
+      if (cam) cam.textContent = 'بيرفع...';
+      try { d.image_url = await API.upload(file.files[0], S.tenant.id); paint(); }
+      catch (e) { alert(e.message); paint(); }
+    };
+    w.appendChild(up); w.appendChild(file);
+
+    const f1 = el('div', 'field'); f1.appendChild(el('label', '', 'عنوان العرض'));
+    const tIn = el('input'); tIn.value = d.title || ''; tIn.placeholder = 'مثلاً: كومبو الصبح';
+    tIn.oninput = function () { d.title = tIn.value; };
+    f1.appendChild(tIn); w.appendChild(f1);
+
+    const two = el('div', 'two');
+    const f2 = el('div', 'field'); f2.appendChild(el('label', '', 'السعر قبل (ج.م)'));
+    const bIn = el('input'); bIn.type = 'number'; bIn.inputMode = 'decimal'; bIn.step = '0.5'; bIn.value = d.price_before;
+    bIn.oninput = function () { d.price_before = bIn.value; };
+    f2.appendChild(bIn); two.appendChild(f2);
+    const f3 = el('div', 'field'); f3.appendChild(el('label', '', 'السعر بعد (ج.م)'));
+    const aIn = el('input'); aIn.type = 'number'; aIn.inputMode = 'decimal'; aIn.step = '0.5'; aIn.value = d.price_after;
+    aIn.oninput = function () { d.price_after = aIn.value; };
+    f3.appendChild(aIn); two.appendChild(f3);
+    w.appendChild(two);
+
+    const f4 = el('div', 'field'); f4.appendChild(el('label', '', 'وصف قصير'));
+    const dIn = el('textarea'); dIn.value = d.description || ''; dIn.placeholder = 'لاتيه + كرواسون بسعر واحد';
+    dIn.oninput = function () { d.description = dIn.value; };
+    f4.appendChild(dIn); w.appendChild(f4);
+
+    w.appendChild(el('div', 'sep'));
+    const rowA = el('div', 'row');
+    rowA.appendChild(el('b', '', 'العرض شغال'));
+    rowA.appendChild(switchEl(d.is_active !== false, function (on) { d.is_active = on; }));
+    w.appendChild(rowA);
+
+    const save = el('button', 'btn accent');
+    save.style.cssText = 'width:100%;margin-top:14px';
+    save.textContent = isNew ? 'حفظ العرض' : 'حفظ التعديل';
+    save.onclick = async function () {
+      if (!String(d.title || '').trim()) { alert('اكتب عنوان العرض'); return; }
+      const patch = {
+        title: String(d.title).trim(),
+        description: d.description || null,
+        price_before: d.price_before === '' || d.price_before === null ? null : Number(d.price_before),
+        price_after: Number(d.price_after) || 0,
+        image_url: d.image_url || null,
+        is_active: d.is_active !== false
+      };
+      save.disabled = true;
+      try {
+        if (isNew) {
+          patch.tenant_id = S.tenant.id;
+          patch.sort_order = (S.offers || []).length;
+          const r = await API.insert('offers', patch);
+          const row = Array.isArray(r) ? r[0] : r;
+          if (!row || !row.id) throw new Error('مش قادر أحفظ العرض. اتأكد إن ملف offers.sql اتشغّل.');
+          S.offers.push(row);
+        } else {
+          await API.update('offers', { id: 'eq.' + o.id }, patch);
+          Object.assign(o, patch);
+        }
+        closeSheet(); renderOffers();
+      } catch (e) { alert(e.message); save.disabled = false; }
+    };
+    w.appendChild(save);
+    openSheet(w);
   }
 
   /* ---------------- settings ---------------- */
