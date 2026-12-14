@@ -66,7 +66,7 @@ body.bg3d-on{--m-surface:rgba(255,255,255,.92)}
   position:relative; height:80px; max-width:520px; margin:2px auto 4px;
   overflow:visible; pointer-events:none;
 }
-.hero3d.hero-gap{margin-bottom:11px}
+.hero3d.hero-gap{margin-bottom:18px}
 .hero3d .ho{
   position:absolute; bottom:-2px; animation-duration:7.5s;
   animation-iteration-count:infinite; animation-timing-function:ease-in-out;
