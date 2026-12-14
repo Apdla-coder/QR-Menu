@@ -144,7 +144,7 @@ body{
   background:var(--accent);opacity:.13;right:-30px;bottom:-40px}
 .mph-empty b{position:relative;z-index:1;font-size:50px;font-weight:700;line-height:1;color:var(--primary);
   opacity:.2;user-select:none}
-.mph-empty svg{position:absolute;top:9px;left:10px;width:15px;height:15px;color:var(--primary);opacity:.26}
+.mph-empty svg{position:absolute;bottom:9px;left:11px;width:15px;height:15px;color:var(--primary);opacity:.26}
 .grid > .mcard:nth-child(8n+1) .mph-empty b{font-size:64px}
 
 /* cards with no usable photo: shorter, still intentional */
