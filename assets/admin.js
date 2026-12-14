@@ -627,6 +627,14 @@
       up.appendChild(cam);
     };
     paint();
+    const rmImg = el('button', 'btn sm', 'مسح الصورة');
+    rmImg.style.cssText = 'width:100%;margin-top:8px;background:transparent;color:var(--red);font-weight:800';
+    rmImg.onclick = function () {
+      d.image_url = null;
+      rmImg.style.display = 'none';
+      paint();
+    };
+    if (!d.image_url) rmImg.style.display = 'none';
     const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none';
     up.onclick = function () { file.click(); };
     file.onchange = async function () {
@@ -635,10 +643,11 @@
       if (cam) cam.textContent = 'بيرفع...';
       try {
         d.image_url = await API.upload(file.files[0], S.tenant.id);
+        rmImg.style.display = '';
         paint();
       } catch (e) { alert(e.message); paint(); }
     };
-    w.appendChild(up); w.appendChild(file);
+    w.appendChild(up); w.appendChild(rmImg); w.appendChild(file);
 
     const f1 = el('div', 'field'); f1.appendChild(el('label', '', 'اسم الصنف'));
     const nIn = el('input'); nIn.value = d.name; nIn.placeholder = 'لاتيه ساخن';
@@ -929,6 +938,14 @@
       up.appendChild(cam);
     };
     paint();
+    const rmImg = el('button', 'btn sm', 'مسح الصورة');
+    rmImg.style.cssText = 'width:100%;margin-top:8px;background:transparent;color:var(--red);font-weight:800';
+    rmImg.onclick = function () {
+      d.image_url = null;
+      rmImg.style.display = 'none';
+      paint();
+    };
+    if (!d.image_url) rmImg.style.display = 'none';
     const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none';
     up.onclick = function () { file.click(); };
     file.onchange = async function () {
@@ -938,7 +955,7 @@
       try { d.image_url = await API.upload(file.files[0], S.tenant.id); paint(); }
       catch (e) { alert(e.message); paint(); }
     };
-    w.appendChild(up); w.appendChild(file);
+    w.appendChild(up); w.appendChild(rmImg); w.appendChild(file);
 
     const f1 = el('div', 'field'); f1.appendChild(el('label', '', 'عنوان العرض'));
     const tIn = el('input'); tIn.value = d.title || ''; tIn.placeholder = 'مثلاً: كومبو الصبح';

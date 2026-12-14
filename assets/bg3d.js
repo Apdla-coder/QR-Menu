@@ -136,7 +136,7 @@
     window.__bg3dShow = show;
     show('drinks');
   } else if (concept === 'a') {
-    shapes(amb, SHAPES.a);
+    /* calm backdrop only: no floating props on the customer menu */
   }
 
   function groupOf(name) {
