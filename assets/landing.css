@@ -57,6 +57,13 @@
   border: 1.5px solid rgba(69,36,73,.14);
 }
 .lp-btn-ghost:hover{ border-color: rgba(69,36,73,.3); background: #FFFDF8; }
+.lp-btn-demo{
+  background: #fff; color: var(--lp-plum);
+  border: 1.5px solid rgba(69,36,73,.16);
+  box-shadow: 0 12px 24px -20px rgba(42,27,44,.8);
+}
+.lp-btn-demo svg{ width: 18px; height: 18px; color: var(--lp-plum); opacity: .75; }
+.lp-btn-demo:hover{ border-color: rgba(69,36,73,.34); background: #FFFDF8; transform: translateY(-1px); }
 .lp-btn-dark{
   background: #2B1A2E; color: #fff;
   box-shadow: 0 16px 30px -16px rgba(43,26,46,.9);
