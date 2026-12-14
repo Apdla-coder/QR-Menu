@@ -136,10 +136,22 @@ body{
 .grid > .mcard:nth-child(4n) .mph{height:152px}
 
 /* placeholder when the item has no photo */
-.mph-empty{position:absolute;inset:0;display:grid;place-items:center;
-  background:linear-gradient(158deg,var(--sand) 0%,#fff 78%)}
-.mph-empty b{font-size:44px;font-weight:700;line-height:1;color:var(--ink);opacity:.14;user-select:none}
-.mph-empty svg{position:absolute;bottom:9px;right:11px;width:17px;height:17px;color:var(--ink);opacity:.2}
+.mph-empty{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(150deg,var(--sand) 0%,#fff 94%)}
+.mph-empty:before{content:'';position:absolute;inset:0;
+  background:radial-gradient(130px 80px at 74% 4%,rgba(255,255,255,.95),rgba(255,255,255,0) 74%)}
+.mph-empty:after{content:'';position:absolute;width:96px;height:96px;border-radius:50%;
+  background:var(--accent);opacity:.13;right:-30px;bottom:-40px}
+.mph-empty b{position:relative;z-index:1;font-size:50px;font-weight:700;line-height:1;color:var(--primary);
+  opacity:.2;user-select:none}
+.mph-empty svg{position:absolute;top:9px;left:10px;width:15px;height:15px;color:var(--primary);opacity:.26}
+.grid > .mcard:nth-child(8n+1) .mph-empty b{font-size:64px}
+
+/* cards with no usable photo: shorter, still intentional */
+.mcard.noimg .mph{height:96px!important}
+.grid > .mcard:nth-child(8n+1).noimg .mph{height:118px!important}
+.mcard.noimg .mbody{padding-top:12px}
+.ocard.noimg .oph{height:92px!important}
 
 .soldout{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.74);backdrop-filter:blur(1.5px);

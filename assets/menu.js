@@ -265,6 +265,13 @@
   }
 
   /* ---------- cards ---------- */
+  function phBlock(item) {
+    const e = el('div', 'mph-empty');
+    e.appendChild(el('b', '', (item && item.name ? item.name : '?').trim().charAt(0)));
+    const ic = el('span'); ic.innerHTML = ICO.cup; e.appendChild(ic.firstChild);
+    return e;
+  }
+
   function card(item, big, index) {
     const c = el('div', 'mcard' + (item.available === false ? ' off' : ''));
     c.style.animationDelay = Math.min(index || 0, 8) * 40 + 'ms';
@@ -272,13 +279,18 @@
     const ph = el('div', 'mph');
     if (item.image_url) {
       const im = el('img');
-      im.src = item.image_url; im.alt = item.name; im.loading = 'lazy';
+      im.alt = item.name; im.loading = 'lazy';
+      im.onerror = function () {
+        im.onerror = null;
+        if (im.parentNode) im.parentNode.removeChild(im);
+        ph.appendChild(phBlock(item));
+        c.classList.add('noimg');
+      };
+      im.src = item.image_url;
       ph.appendChild(im);
     } else {
-      const e = el('div', 'mph-empty');
-      e.appendChild(el('b', '', (item.name || '?').trim().charAt(0)));
-      const ic = el('span'); ic.innerHTML = ICO.cup; e.appendChild(ic.firstChild);
-      ph.appendChild(e);
+      ph.appendChild(phBlock(item));
+      c.classList.add('noimg');
     }
     ph.appendChild(el('span', 'mprice', money(item.price)));
     if (item.badge) {
@@ -336,12 +348,18 @@
       c.style.animationDelay = Math.min(idx, 6) * 45 + 'ms';
       const ph = el('div', 'oph');
       if (o.image_url) {
-        const im = el('img'); im.src = o.image_url; im.alt = o.title; im.loading = 'lazy';
+        const im = el('img'); im.alt = o.title; im.loading = 'lazy';
+        im.onerror = function () {
+          im.onerror = null;
+          if (im.parentNode) im.parentNode.removeChild(im);
+          ph.appendChild(phBlock({ name: o.title }));
+          c.classList.add('noimg');
+        };
+        im.src = o.image_url;
         ph.appendChild(im);
       } else {
-        const e = el('div', 'mph-empty');
-        e.appendChild(el('b', '', (o.title || '?').trim().charAt(0)));
-        ph.appendChild(e);
+        ph.appendChild(phBlock({ name: o.title }));
+        c.classList.add('noimg');
       }
       const before = Number(o.price_before) || 0;
       const after = Number(o.price_after) || 0;
