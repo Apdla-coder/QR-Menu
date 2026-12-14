@@ -5,7 +5,7 @@
   const slug = (params.get('c') || '').trim();
   const tableCode = (params.get('t') || '').trim();
 
-  const S = { tenant: null, cats: [], items: [], offers: [], filter: 'all', q: '', cart: {} };
+  const S = { tenant: null, cats: [], items: [], offers: [], active: 'all', q: '', cart: {}, lock: 0 };
   let lastCount = -1;
   let retried = false;
 
@@ -381,42 +381,119 @@
   }
 
   /* ---------- render ---------- */
-  function visible() {
-    const q = S.q.trim();
-    return S.items.filter(function (i) {
-      if (S.filter !== 'all' && i.category_id !== S.filter) return false;
-      if (!q) return true;
-      return (i.name + ' ' + (i.description || '')).indexOf(q) > -1;
-    });
+  function matches(i) {
+    const q = S.q.trim().toLowerCase();
+    if (!q) return true;
+    return ((i.name || '') + ' ' + (i.description || '')).toLowerCase().indexOf(q) > -1;
   }
 
   function renderChips() {
     const box = $('chips');
     box.innerHTML = '';
     const mk = function (id, label) {
-      const b = el('button', 'chip' + (S.filter === id ? ' on' : ''), label);
-      b.onclick = function () { S.filter = id; renderChips(); renderFeatured(); renderList(); };
+      const b = el('button', 'chip' + (S.active === id ? ' on' : ''), label);
+      b.dataset.cat = id;
+      b.onclick = function () { goCat(id); };
       box.appendChild(b);
     };
     mk('all', 'الكل');
     S.cats.forEach(function (c) { mk(c.id, c.name); });
   }
 
+  function sectionList() {
+    const out = [];
+    S.cats.forEach(function (c) {
+      const items = S.items.filter(function (i) { return i.category_id === c.id && matches(i); });
+      if (items.length) out.push({ cat: c, items: items });
+    });
+    const loose = S.items.filter(function (i) { return !i.category_id && matches(i); });
+    if (loose.length) out.push({ cat: null, items: loose });
+    return out;
+  }
+
   function renderList() {
-    const list = visible();
+    const list = sectionList();
     const g = $('grid');
     g.innerHTML = '';
-    list.forEach(function (i, idx) { g.appendChild(card(i, false, idx)); });
-    $('empty').classList.toggle('hide', list.length > 0);
-    if (!list.length) $('empty').textContent = 'مفيش أصناف هنا.';
-    $('count').textContent = list.length + ' صنف';
-    const cat = S.cats.filter(function (c) { return c.id === S.filter; })[0];
-    $('listTitle').textContent = cat ? cat.name : 'كل الأصناف';
+    let total = 0;
+    list.forEach(function (sec) {
+      total += sec.items.length;
+      const s = el('section', 'mcat');
+      s.id = 'cat-' + (sec.cat ? sec.cat.id : 'x');
+      s.dataset.cat = sec.cat ? sec.cat.id : 'x';
+      const head = el('div', 'mcatHead');
+      head.appendChild(el('h2', '', sec.cat ? sec.cat.name : 'أصناف تانية'));
+      head.appendChild(el('span', 'mcatN', sec.items.length + ' صنف'));
+      s.appendChild(head);
+      const gg = el('div', 'grid');
+      sec.items.forEach(function (i, idx) { gg.appendChild(card(i, false, idx)); });
+      s.appendChild(gg);
+      g.appendChild(s);
+    });
+    $('empty').classList.toggle('hide', total > 0);
+    if (!total) $('empty').textContent = S.q.trim() ? 'مفيش صنف بالاسم ده.' : 'مفيش أصناف هنا.';
+    $('count').textContent = total + ' صنف';
+    $('listTitle').textContent = 'كل الأصناف';
+    spy();
   }
+
+  /* ---------- sticky bar + scroll to section ---------- */
+  function stickyH() {
+    const s = $('sticky');
+    return s ? Math.round(s.getBoundingClientRect().height) : 0;
+  }
+
+  function setActiveChip() {
+    const box = $('chips');
+    if (!box) return;
+    const chips = box.querySelectorAll('.chip');
+    for (let i = 0; i < chips.length; i++) {
+      const on = chips[i].dataset.cat === S.active;
+      chips[i].classList.toggle('on', on);
+      if (on && chips[i].scrollIntoView) {
+        try { chips[i].scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { }
+      }
+    }
+  }
+
+  function goCat(id) {
+    S.active = id;
+    setActiveChip();
+    S.lock = Date.now() + 900;
+    const target = id === 'all' ? $('listTitle') : document.getElementById('cat-' + id);
+    if (!target) return;
+    const y = target.getBoundingClientRect().top + window.scrollY - stickyH() - 12;
+    try { window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+    catch (e) { window.scrollTo(0, Math.max(0, y)); }
+  }
+
+  function spy() {
+    const st = $('sticky');
+    if (st) st.classList.toggle('stuck', st.getBoundingClientRect().top <= 1);
+    if (S.lock && Date.now() < S.lock) return;
+    if (S.q.trim()) { if (S.active !== 'all') { S.active = 'all'; setActiveChip(); } return; }
+    const secs = document.querySelectorAll('.mcat');
+    if (!secs.length) return;
+    const off = stickyH() + 16;
+    let cur = 'all';
+    for (let i = 0; i < secs.length; i++) {
+      if (secs[i].getBoundingClientRect().top - off <= 0) cur = secs[i].dataset.cat;
+      else break;
+    }
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 6;
+    if (atEnd) cur = secs[secs.length - 1].dataset.cat;
+    if (cur !== S.active) { S.active = cur; setActiveChip(); }
+  }
+
+  let spyTick = 0;
+  window.addEventListener('scroll', function () {
+    if (spyTick) return;
+    spyTick = requestAnimationFrame(function () { spyTick = 0; spy(); });
+  }, { passive: true });
 
   function renderFeatured() {
     const f = S.items.filter(function (i) { return i.featured && i.available !== false; });
-    $('featuredSec').classList.toggle('hide', !f.length || S.filter !== 'all' || !!S.q.trim());
+    $('featuredSec').classList.toggle('hide', !f.length || !!S.q.trim());
     const row = $('featured');
     row.innerHTML = '';
     f.forEach(function (i, idx) { row.appendChild(card(i, true, idx)); });
@@ -557,7 +634,7 @@
       renderList();
       renderBar();
       $('q').addEventListener('input', function (e) {
-        S.q = e.target.value; renderFeatured(); renderList();
+        S.q = e.target.value; S.active = 'all'; renderChips(); renderFeatured(); renderList();
       });
       if (tableCode) $('sub').textContent = (S.tenant.address ? S.tenant.address + ' · ' : '') + 'ترابيزة ' + tableCode;
     } catch (e) {

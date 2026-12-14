@@ -47,6 +47,11 @@ body{
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mmeta{font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+.msticky{position:sticky;top:0;z-index:30;background:var(--bg);transition:box-shadow .2s var(--ease)}
+.msticky.stuck{box-shadow:0 12px 20px -18px rgba(40,20,10,.55)}
+.mstickyIn{max-width:520px;margin:0 auto;padding:8px 16px 0}
+.msticky .msearch{margin-top:0}
+.msticky .chips{margin-top:8px;padding-bottom:8px}
 .msearch{display:flex;align-items:center;gap:9px;height:44px;margin-top:12px;border-radius:13px;
   background:var(--m-surface);border:1px solid var(--m-line);border-radius:14px;padding:0 14px;
   box-shadow:0 10px 22px -22px rgba(40,20,10,.6)}
@@ -65,6 +70,12 @@ body{
 
 /* ---------- sections ---------- */
 .wrap{max-width:520px;margin:0 auto;padding:0 16px}
+.sections{display:block}
+.mcat{margin-top:20px}
+.mcat:first-child{margin-top:8px}
+.mcatHead{display:flex;align-items:baseline;gap:10px;margin:0 2px 10px}
+.mcatHead h2{font-size:16px;font-weight:700;margin:0;letter-spacing:-.2px}
+.mcatN{font-size:11px;color:var(--m-ink-soft);margin-inline-start:auto}
 .msec{display:flex;align-items:center;gap:12px;margin:var(--s3) 2px var(--s2)}
 .msec h2{font-size:13px;font-weight:700;margin:0;white-space:nowrap}
 .msec i{flex:1;height:1px;background:var(--m-line2)}
