@@ -37,8 +37,8 @@
     if (c) {
       p = rgb2hex(c);
       deep = darken(p, .28);
-      bg = lighten(p, .94);
-      sa = lighten(p, .86);
+      bg = mix(p, '#FDF8EF', .93);
+      sa = mix(p, '#F3EADA', .84);
       ink = darken(p, .72);
       mu = mix(ink, bg, .45);
       a = t.a;
