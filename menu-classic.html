@@ -2,55 +2,28 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" id="tcolor" content="#452449">
-<title>المنيو</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=menu.html">
+<title>Tably</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=6">
-<link rel="stylesheet" href="assets/bg3d.css?v=4">
+<script>
+  (function () {
+    var q = location.search || '';
+    var h = location.hash || '';
+    location.replace('menu.html' + q + h);
+  })();
+</script>
+<style>
+  html,body{margin:0;height:100%;background:#FBF4E6;color:#2B1A2E;
+    font:600 15px/1.7 system-ui,-apple-system,sans-serif;direction:rtl}
+  .box{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+  a{color:#452449}
+</style>
 </head>
-<body class="bg3d-on" data-bg3d="a">
-<div class="ann hide" id="ann" role="button" tabindex="0">
-  <div class="annIn">
-    <i class="adot"></i>
-    <span class="annTxt" id="annTxt"></span>
-    <svg class="achev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+<body>
+  <div class="box">
+    <p>بنوديك على المنيو… <a href="menu.html">اضغط هنا لو ما فتحش لوحده</a></p>
   </div>
-</div>
-
-<header class="hdr">
-  <div class="hdr-top">
-    <div class="logo" id="logo">Tably</div>
-    <button class="hdr-btn" id="callTop" aria-label="اتصل بينا">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
-    </button>
-  </div>
-  <div class="sub" id="sub"></div>
-  <div class="search">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="دوّر على صنف في المنيو..." autocomplete="off">
-  </div>
-  <div class="chips" id="chips"></div>
-</header>
-
-<main class="wrap" id="main">
-  <section id="featuredSec" class="hide">
-    <div class="sec-head"><h2>الأكثر طلبًا</h2></div>
-    <div class="hrow" id="featured"></div>
-  </section>
-  <div class="sec-head"><h2 id="listTitle">كل الأصناف</h2><span class="link" id="count"></span></div>
-  <div class="grid" id="grid"></div>
-  <div id="empty" class="hide" style="text-align:center;color:var(--muted);padding:30px 10px"></div>
-</main>
-
-<div class="bar"><div class="bar-in" id="bar"></div></div>
-<div class="mask" id="mask"></div>
-<div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-in" id="sheetIn"></div></div>
-
-<script src="assets/config.js?v=7"></script>
-<script src="assets/api.js?v=5"></script>
-<script src="assets/theme.js?v=6"></script>
-<script src="assets/menu-classic.js?v=7"></script>
-<script src="assets/bg3d.js?v=4"></script>
 </body>
 </html>
