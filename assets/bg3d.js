@@ -135,7 +135,7 @@
     };
     window.__bg3dShow = show;
     show('drinks');
-  } else if (concept === 'a' || concept === 'd') {
+  } else if (concept === 'a') {
     shapes(amb, SHAPES.a);
   }
 
@@ -177,41 +177,6 @@
       if (!raf) raf = requestAnimationFrame(tick);
     }, { passive: true });
     tick();
-  }
-
-  /* ---------- option d: a short hero shelf with crisp 3D objects ---------- */
-  if (concept === 'd') {
-    var hero = document.createElement('div');
-    hero.className = 'hero3d';
-    hero.setAttribute('aria-hidden', 'true');
-    var bar = document.querySelector('.msticky');
-    var hdr = document.querySelector('.mhdr');
-    if (bar && hdr && hdr.parentNode) hdr.parentNode.insertBefore(hero, bar);
-    else {
-      var oldHdr = document.querySelector('.hdr') || document.querySelector('header');
-      if (oldHdr && oldHdr.parentNode) { hero.className = 'hero3d hero-gap'; oldHdr.parentNode.insertBefore(hero, oldHdr); }
-      else document.body.insertBefore(hero, document.body.firstChild);
-    }
-    var objs = [
-      ['muffin', 3.6, 84, 'heroA', 0],
-      ['icelatte', 38.7, 84, 'heroB', 1.2],
-      ['mugdark', 73.3, 84, 'heroC', 2.1]
-    ];
-    objs.forEach(function (o) {
-      var d = document.createElement('div');
-      d.className = 'ho';
-      d.style.left = o[1] + '%';
-      d.style.width = o[2] + 'px';
-      d.style.animationName = o[3];
-      d.style.animationDelay = o[4] + 's';
-      var img = document.createElement('img');
-      img.src = A + o[0] + '.webp';
-      img.alt = ''; img.decoding = 'async'; img.width = 460; img.height = 460;
-      d.appendChild(img);
-      hero.appendChild(d);
-    });
-    var sh = document.createElement('div'); sh.className = 'heroShadow';
-    hero.appendChild(sh);
   }
 
   /* ---------- measure after the menu renders ---------- */

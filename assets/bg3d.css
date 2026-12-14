@@ -61,25 +61,4 @@ body.bg3d-on{--m-surface:rgba(255,255,255,.92)}
   .bg3d .scene{transition:none}
 }
 
-/* ---- option d: hero shelf with real 3D objects ---- */
-.hero3d{
-  position:relative; height:80px; max-width:520px; margin:2px auto 4px;
-  overflow:visible; pointer-events:none;
-}
-.hero3d.hero-gap{margin-bottom:18px}
-.hero3d .ho{
-  position:absolute; bottom:-2px; animation-duration:7.5s;
-  animation-iteration-count:infinite; animation-timing-function:ease-in-out;
-  animation-direction:alternate;
-  filter:drop-shadow(0 9px 12px rgba(58,30,12,.16)) drop-shadow(0 2px 2px rgba(58,30,12,.20));
-  transform:translateZ(0);
-}
-.hero3d .ho img{display:block;width:100%;height:auto}
-.hero3d .heroShadow{
-  position:absolute; left:0; right:0; bottom:-10px; height:26px;
-  background:radial-gradient(50% 100% at 50% 0%,rgba(58,30,12,.10),rgba(58,30,12,0) 72%);
-}
-@keyframes heroA{from{transform:translate3d(0,1px,0) rotate(-1.6deg)}to{transform:translate3d(4px,-3px,0) rotate(1.4deg)}}
-@keyframes heroB{from{transform:translate3d(0,-2px,0) rotate(1.2deg)}to{transform:translate3d(-3px,2px,0) rotate(-1.2deg)}}
-@keyframes heroC{from{transform:translate3d(0,1px,0) rotate(1deg)}to{transform:translate3d(-4px,-3px,0) rotate(-1.6deg)}}
-@media (prefers-reduced-motion:reduce){.hero3d .ho{animation:none!important}}
+
