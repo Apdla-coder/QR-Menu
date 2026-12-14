@@ -50,9 +50,9 @@
   }
 
   async function boot() {
-    if (!API.session()) { location.replace('index.html'); return; }
+    if (!API.session()) { location.replace('login.html'); return; }
     try { S.profile = await API.profile(); } catch (e) { S.profile = null; }
-    if (!S.profile) { location.replace('index.html'); return; }
+    if (!S.profile) { location.replace('login.html'); return; }
     if (S.profile.role === 'super') { location.replace('super.html'); return; }
     if (S.profile.tenant_id) { location.replace('admin.html'); return; }
 

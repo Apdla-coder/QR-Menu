@@ -3,112 +3,228 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2C1330">
-<title>Tably — دخول</title>
-<meta name="description" content="تابلّي: منيو كافيهك بكيو ار على الترابيزة. حساب مستقل لكل كافيه، أول ١٤ يوم مجانًا ومن غير كارت.">
+<meta name="theme-color" content="#FFF8EC">
+<title>Tably — منيو كافيهك بكيو ار على الترابيزة</title>
+<meta name="description" content="تابلّي: منيو إلكتروني بكيو ار لكل ترابيزة. العميل بيمسح، المنيو بيفتح، والطلب بيوصلك. حساب مستقل لكل كافيه، أول ١٤ يوم مجانًا ومن غير كارت.">
+<meta property="og:title" content="Tably — منيو كافيهك بكيو ار على الترابيزة">
+<meta property="og:description" content="منيو إلكتروني بكيو ار لكل ترابيزة، وطلبات بتوصلك بالترابيزة. أول ١٤ يوم مجانًا، من غير كارت.">
+<meta property="og:type" content="website">
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="%23452449"/><text x="32" y="45" font-family="system-ui,sans-serif" font-size="36" font-weight="700" fill="%23F5C518" text-anchor="middle">T</text></svg>'>
 <link rel="stylesheet" href="assets/fonts/plex.css?v=5">
 <link rel="stylesheet" href="assets/style.css?v=6">
-<link rel="stylesheet" href="assets/auth.css?v=1">
+<link rel="stylesheet" href="assets/landing.css?v=1">
 </head>
-<body class="auth-body">
+<body class="lp-body">
 
-<div class="auth-shell">
+<header class="lp-nav">
+  <div class="lp-nav-in">
+    <a class="lp-brand" href="./">Tably<span>.</span></a>
+    <nav class="lp-links">
+      <a href="#features">المميزات</a>
+      <a href="#how">إزاي بيشتغل</a>
+      <a href="#themes">السمات</a>
+    </nav>
+    <div class="lp-nav-cta">
+      <a class="lp-btn lp-btn-ghost lp-btn-sm" href="login.html">دخول</a>
+      <a class="lp-btn lp-btn-solid lp-btn-sm" href="login.html?mode=signup">ابدأ مجانًا</a>
+    </div>
+  </div>
+</header>
 
-  <!-- ===== brand side ===== -->
-  <aside class="auth-hero">
-    <div class="hero-in">
-      <div class="hero-brand">
-        <span class="hero-logo">Tably</span>
-        <span class="hero-badge">منيو الكافيه بكيو ار</span>
+<main>
+
+  <!-- ===== hero ===== -->
+  <section class="lp-hero">
+    <div class="lp-wrap">
+      <span class="lp-tag"><i></i> منيو الكافيه بكيو ار · من غير تطبيق</span>
+
+      <h1>منيو كافيهك على الترابيزة، <em>جاهز في دقيقة.</em></h1>
+      <p class="lp-lead">تابلّي منيو إلكتروني بكيو ار لكل ترابيزة: العميل بيمسح، المنيو بيفتح، والطلب بيوصلك. حساب مستقل لكل كافيه، وكل حاجة تتظبط من الموبايل.</p>
+
+      <div class="lp-hero-cta">
+        <a class="lp-btn lp-btn-solid lp-btn-lg" href="login.html?mode=signup">اعمل حساب كافيهك مجانًا</a>
+        <a class="lp-btn lp-btn-ghost lp-btn-lg" href="login.html">عندي حساب · دخول</a>
       </div>
+      <p class="lp-micro">١٤ يوم مجانًا · من غير كارت · إلغاء في أي وقت</p>
 
-      <h2 class="hero-title">منيو كافيهك على الترابيزة، <br><span>من غير تطبيق.</span></h2>
-      <p class="hero-sub">كل كافيه ليه صفحة منيو ولينك وسمة خاصة بيه. العميل بيمسح الكيو ار، المنيو بيفتح على طول، والطلب بيوصلك بالترابيزة.</p>
-
-      <ul class="hero-list">
-        <li>
-          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 20h1M17 21h1"/></svg></span>
-          <div><b>كيو ار لكل ترابيزة</b><em>لينك لوحده لكل ترابيزة، فتعرف الطلب جاي من فين بالظبط.</em></div>
-        </li>
-        <li>
-          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4z"/><path d="M8 21h8M12 17v4"/><path d="M8 9h5M8 13h8"/></svg></span>
-          <div><b>الطلبات في لوحتك</b><em>الطلب بيوصل في اللوحة على طول، أو على واتساب الكافيه لو اخترت كده.</em></div>
-        </li>
-        <li>
-          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/><path d="M9.5 7.5h5M9.5 11h5"/></svg></span>
-          <div><b>تعديل من الموبايل</b><em>صنف جديد، سعر، صورة، أو وقفة صنف — كله في ثانية من غير كمبيوتر.</em></div>
-        </li>
-      </ul>
-
-      <div class="hero-foot">
-        <span class="hero-pill">١٤ يوم مجانًا</span>
-        <span class="hero-pill">من غير كارت</span>
-        <span class="hero-pill">إلغاء في أي وقت</span>
+      <div class="lp-mock" aria-hidden="true">
+        <div class="lp-phone">
+          <div class="lp-phone-top">
+            <span class="lp-phone-cafe">كافيه سمايل</span>
+            <span class="lp-phone-table">ترابيزة ٣</span>
+          </div>
+          <div class="lp-phone-search">ابحث في المنيو…</div>
+          <div class="lp-phone-chips"><i class="on">الكل</i><i>ساخنة</i><i>باردة</i><i>حلويات</i></div>
+          <div class="lp-item">
+            <img src="demo/cappuccino.jpg" alt="">
+            <div><b>كابتشينو</b><small>حليب مبخّر وقهوة</small></div>
+            <span>45 ج.م</span>
+          </div>
+          <div class="lp-item">
+            <img src="demo/brownie.jpg" alt="">
+            <div><b>براوني</b><small>شوكولاتة دافئة</small></div>
+            <span>50 ج.م</span>
+          </div>
+          <div class="lp-phone-cart"><span>٢ أصناف · ٩٥ ج.م</span><b>اعرض السلة</b></div>
+        </div>
+        <span class="lp-badge lp-badge-1">طلب جديد · ترابيزة ٣</span>
+        <span class="lp-badge lp-badge-2">كيو ار لكل ترابيزة</span>
       </div>
     </div>
-  </aside>
+  </section>
 
-  <!-- ===== form side ===== -->
-  <main class="auth-panel">
-    <div class="auth-card">
-      <h1 id="authTitle">أهلاً بيك تاني</h1>
-      <p id="authSub">ادخل برقم الموبايل والباسورد بتاع حساب كافيهك.</p>
+  <!-- ===== trust strip ===== -->
+  <section class="lp-trust">
+    <div class="lp-trust-in">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> يفتح على أي موبايل</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> من غير تطبيق للعميل</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> عربي من الأول</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> بيانات كل كافيه لوحده</span>
+    </div>
+  </section>
 
-      <div id="authMsg" role="status" aria-live="polite"></div>
-
-      <div class="field" id="nameField" style="display:none">
-        <label for="fullname">اسمك أو اسم الكافيه</label>
-        <input id="fullname" type="text" placeholder="كافيه سمايل" autocomplete="organization">
+  <!-- ===== features ===== -->
+  <section class="lp-sec" id="features">
+    <div class="lp-wrap">
+      <div class="lp-sec-head">
+        <span class="lp-eyebrow">كل حاجة في مكان واحد</span>
+        <h2>كل اللي الكافيه محتاجه، من المنيو للطلب</h2>
+        <p class="lp-sub">من غير برمجة ومن غير أجهزة. تظبط منيوك، تطبع الكيو ار، وتستقبل الطلبات.</p>
       </div>
 
-      <div class="field">
-        <label for="email" id="idLabel">رقم الموبايل</label>
-        <input id="email" type="text" inputmode="tel" autocomplete="username" placeholder="01012345678" dir="ltr">
-      </div>
+      <div class="lp-grid">
+        <div class="lp-card">
+          <div class="lp-ico lp-c1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 20h1M17 21h1"/></svg></div>
+          <h3>كيو ار لكل ترابيزة</h3>
+          <p>لينك خاص بكافيهك، وكيو ار لوحده لكل ترابيزة تطبعه وتحطه على الترابيزة.</p>
+        </div>
 
-      <div class="field">
-        <label for="password">الباسورد</label>
-        <div class="pass">
-          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" dir="ltr">
-          <button class="peek" id="peek" type="button" aria-label="إظهار الباسورد" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
+        <div class="lp-card">
+          <div class="lp-ico lp-c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/><path d="M9.5 7h5M9.5 10.5h5"/></svg></div>
+          <h3>من غير تطبيق للعميل</h3>
+          <p>بيمسح الكيو ار بكاميرا الموبايل، المنيو بيفتح على طول، ومن غير ما يعمل حساب.</p>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-ico lp-c3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4 4 3 3-2 4 3"/></svg></div>
+          <h3>أصناف بالصور والأقسام</h3>
+          <p>أقسام مرتبة، ولكل صنف صورة ووصف وسعر، وبحث سريع للعميل.</p>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-ico lp-c4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h2l2.2 10.2A2 2 0 0 0 9.2 17h8.4a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg></div>
+          <h3>الطلب من الترابيزة</h3>
+          <p>العميل يجهّز السلة ويطلب، والطلب بيوصلك في اللوحة برقم الترابيزة — أو على واتساب لو اخترت كده.</p>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-ico lp-c5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 12.6 12 21.2 3.4 12.6V4.4h8.2z"/><circle cx="8" cy="9" r="1.6"/></svg></div>
+          <h3>عروض وشريط إعلان</h3>
+          <p>اعمل عرض على صنف أو مجموعة، وشريط إعلان فوق المنيو بيوصّل العرض للعميل.</p>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-ico lp-c6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6 18.4 18.4"/></svg></div>
+          <h3>وقفة صنف في ثانية</h3>
+          <p>الصنف اللي خلص بيتعلّم «خلص» من غير ما تشيله من المنيو، ويرجع بكرة بضغطة.</p>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-ico lp-c1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 2 2 0 0 0 0-4 2 2 0 0 1 0-4h3.5A4.5 4.5 0 0 0 20 8.5C20 5.4 16.4 3 12 3Z"/><circle cx="8" cy="9" r="1.2"/><circle cx="12.5" cy="7" r="1.2"/><circle cx="7.5" cy="13.5" r="1.2"/></svg></div>
+          <h3>سمة على مزاج الكافيه</h3>
+          <p>٨ سمات جاهزة، أو لونك انت. المنيو بياخد شكل البراند بتاعك من غير مصمم.</p>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-ico lp-c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+          <h3>تقارير المبيعات</h3>
+          <p>إجمالي اليوم، عدد الطلبات، والأكثر طلبًا — على مدار يوم أو أسبوع.</p>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-ico lp-c3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.3 2.9 7.7 7 9.5 4.1-1.8 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>حساب مستقل لكل كافيه</h3>
+          <p>كل كافيه على حسابه وبياناته معزولة، واللوحة بتدير كل الكافيهات من مكان واحد.</p>
         </div>
       </div>
-
-      <button class="auth-btn" id="doLogin" type="button">
-        <span class="spin" aria-hidden="true"></span><span class="lbl">دخول</span>
-      </button>
-
-      <button class="link-btn" id="forgot" type="button">نسيت الباسورد؟</button>
-
-      <div class="or"><span>أو</span></div>
-      <button id="toggleMode" type="button">أول مرة؟ اعمل حساب</button>
     </div>
+  </section>
 
-    <p class="auth-foot">منيو إلكتروني بكيو ار · كل كافيه على حسابه لوحده · <b>Tably</b> ٢٠٢٦</p>
-  </main>
+  <!-- ===== how it works ===== -->
+  <section class="lp-sec" id="how">
+    <div class="lp-wrap">
+      <div class="lp-sec-head">
+        <span class="lp-eyebrow">٣ خطوات</span>
+        <h2>من التسجيل لأول طلب، في نفس اليوم</h2>
+        <p class="lp-sub">مفيش تركيب ومفيش تدريب. كل حاجة من الموبايل.</p>
+      </div>
 
-</div>
+      <div class="lp-steps">
+        <div class="lp-step">
+          <div class="lp-num lp-c1">١</div>
+          <h3>اعمل حساب برقم موبايلك</h3>
+          <p>اسمك ورقمك وباسورد. الدخول على طول، مفيش إيميل ومفيش تأكيد.</p>
+        </div>
+        <div class="lp-step">
+          <div class="lp-num lp-c2">٢</div>
+          <h3>ظبط الكافيه والمنيو</h3>
+          <p>اسم الكافيه، لينك المنيو، السمة، وأول أصنافك بصورها وأسعارها.</p>
+        </div>
+        <div class="lp-step">
+          <div class="lp-num lp-c4">٣</div>
+          <h3>اطبع الكيو ار وحطه على الترابيزات</h3>
+          <p>الكيو ار جاهز للطباعة من اللوحة. العميل بيمسح، والطلبات تبدأ توصلك.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=5"></script>
-<script src="assets/login.js?v=6"></script>
-<script>
-/* password show/hide */
-(function () {
-  var btn = document.getElementById('peek');
-  var inp = document.getElementById('password');
-  if (!btn || !inp) return;
-  btn.addEventListener('click', function () {
-    var show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
-    btn.setAttribute('aria-label', show ? 'إخفاء الباسورد' : 'إظهار الباسورد');
-    inp.focus();
-  });
-})();
-</script>
+  <!-- ===== themes ===== -->
+  <section class="lp-sec" id="themes">
+    <div class="lp-wrap">
+      <div class="lp-sec-head">
+        <span class="lp-eyebrow">الشكل بتاعك</span>
+        <h2>٨ سمات جاهزة، أو لونك انت</h2>
+        <p class="lp-sub">اختار سمة، ولو عايز لون البراند بالظبط حدده بنفسك — المنيو كله بيتماشى معاه.</p>
+      </div>
+
+      <div class="lp-swatches">
+        <div class="lp-sw"><i style="background:#452449"><u style="background:#F5C518"></u></i><span>بنفسجي ملكي</span></div>
+        <div class="lp-sw"><i style="background:#5B3A24"><u style="background:#E9A73C"></u></i><span>كراميل دافئ</span></div>
+        <div class="lp-sw"><i style="background:#17513F"><u style="background:#7FD1A8"></u></i><span>أخضر حديقة</span></div>
+        <div class="lp-sw"><i style="background:#1B3A5C"><u style="background:#6FC3E8"></u></i><span>أزرق بحري</span></div>
+        <div class="lp-sw"><i style="background:#0E4A52"><u style="background:#7FD8D0"></u></i><span>تركواز</span></div>
+        <div class="lp-sw"><i style="background:#7A2B2B"><u style="background:#F0B03C"></u></i><span>طوبي</span></div>
+        <div class="lp-sw"><i style="background:#6E2A46"><u style="background:#F5A8BE"></u></i><span>وردي</span></div>
+        <div class="lp-sw"><i style="background:#26262B"><u style="background:#D9C9A3"></u></i><span>فحمي</span></div>
+        <div class="lp-sw lp-sw-custom"><i></i><span>لونك انت</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== final cta ===== -->
+  <section class="lp-final">
+    <div class="lp-wrap">
+      <div class="lp-final-in">
+        <h2>جاهز تفتح منيو كافيهك؟</h2>
+        <p>١٤ يوم مجانًا، من غير كارت. جرّب كل حاجة، ولو مش عاجبك تقفله في أي وقت.</p>
+        <a class="lp-btn lp-btn-dark lp-btn-lg" href="login.html?mode=signup">ابدأ دلوقتي</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="lp-foot">
+  <a class="lp-brand" href="./">Tably<span>.</span></a>
+  <div class="lp-foot-links">
+    <a href="#features">المميزات</a>
+    <a href="#how">إزاي بيشتغل</a>
+    <a href="login.html">دخول</a>
+    <a href="login.html?mode=signup">اعمل حساب</a>
+  </div>
+  <div>منيو إلكتروني بكيو ار · حساب مستقل لكل كافيه · © ٢٠٢٦ Tably</div>
+</footer>
+
 </body>
 </html>

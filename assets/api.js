@@ -64,7 +64,7 @@
 
   const API = {
     session: function () { return store.get(); },
-    signOut: function () { store.set(null); location.href = 'index.html'; },
+    signOut: function () { store.set(null); location.href = 'login.html'; },
     clear: function () { store.set(null); },
 
     async login(email, password) {
