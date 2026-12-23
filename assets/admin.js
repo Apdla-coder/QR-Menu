@@ -196,14 +196,22 @@
   const STATUS = { new: 'جديد', preparing: 'بيتحضّر', ready: 'جاهز', done: 'اتسلّم', canceled: 'ملغي' };
   const OPEN = { new: 1, preparing: 1, ready: 1 };
 
+  // order_items.unit موجود بعد db/07_weight.sql؛ قبل كده بنسحب من غيره
+  async function selectOrders(selectWithUnit, selectWithoutUnit, params) {
+    try {
+      return await API.select('orders', Object.assign({}, params, { select: selectWithUnit }));
+    } catch (e) {
+      return await API.select('orders', Object.assign({}, params, { select: selectWithoutUnit }));
+    }
+  }
+
   async function loadOrders() {
     try {
-      const rows = await API.select('orders', {
-        select: 'id,number,table_code,status,total,note,created_at,order_items(name,qty,price)',
-        tenant_id: 'eq.' + S.tenant.id,
-        order: 'created_at.desc',
-        limit: '80'
-      });
+      const rows = await selectOrders(
+        'id,number,table_code,status,total,note,created_at,order_items(name,qty,price,unit)',
+        'id,number,table_code,status,total,note,created_at,order_items(name,qty,price)',
+        { tenant_id: 'eq.' + S.tenant.id, order: 'created_at.desc', limit: '80' }
+      );
       S.orders = Array.isArray(rows) ? rows : [];
     } catch (e) { if (!Array.isArray(S.orders)) S.orders = []; }
     paintOrderBadge();
@@ -328,13 +336,11 @@
     since.setHours(0, 0, 0, 0);
     let rows = [];
     try {
-      rows = await API.select('orders', {
-        select: 'id,status,total,created_at,order_items(name,qty,price)',
-        tenant_id: 'eq.' + S.tenant.id,
-        created_at: 'gte.' + since.toISOString(),
-        order: 'created_at.desc',
-        limit: '1000'
-      }) || [];
+      rows = await selectOrders(
+        'id,status,total,created_at,order_items(name,qty,price,unit)',
+        'id,status,total,created_at,order_items(name,qty,price)',
+        { tenant_id: 'eq.' + S.tenant.id, created_at: 'gte.' + since.toISOString(), order: 'created_at.desc', limit: '1000' }
+      ) || [];
     } catch (e) { }
 
     const live = rows.filter(function (o) { return o.status !== 'canceled'; });
@@ -371,7 +377,7 @@
       p.style.cssText = 'color:var(--muted);font-size:13px';
       box.appendChild(p);
     }
-    const max = top.length ? top[0].qty : 1;
+    const max = top.length ? top[0].rev : 1;
     top.forEach(function (t) {
       const row = el('div', 'rrow');
       const line = el('div', 'rline');
@@ -379,7 +385,7 @@
       line.appendChild(el('b', '', qtyText(t) + ' · ' + money(t.rev)));
       row.appendChild(line);
       const bar = el('div', 'rbar');
-      const fill = el('i'); fill.style.width = Math.max(6, Math.round(t.qty / max * 100)) + '%';
+      const fill = el('i'); fill.style.width = Math.max(6, Math.round(t.rev / max * 100)) + '%';
       bar.appendChild(fill); row.appendChild(bar);
       box.appendChild(row);
     });
