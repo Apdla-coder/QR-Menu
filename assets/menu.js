@@ -112,6 +112,7 @@
       };
 
       if (kg) {
+        let lastChip = qty;
         const qrow = el('div', 'row');
         qrow.appendChild(el('b', '', 'الوزن'));
         const box = el('div');
@@ -122,9 +123,12 @@
           b.style.cssText = 'min-width:78px';
           b.onclick = function () {
             qty = p[0];
+            lastChip = p[0];
             chips.forEach(function (x) { x.classList.remove('accent'); });
             b.classList.add('accent');
             if (gi) gi.value = '';
+            if (gh) gh.textContent = '';
+            add.disabled = false;
             paintAdd();
           };
           if (p[0] === qty) b.classList.add('accent');
@@ -140,15 +144,32 @@
         const gi = el('input');
         gi.type = 'number'; gi.inputMode = 'numeric'; gi.min = '50'; gi.max = '20000'; gi.step = '50';
         gi.placeholder = '500';
+        const gh = el('span', '');
+        gh.style.cssText = 'display:block;color:var(--red);font-size:11.5px;margin-top:6px;min-height:15px';
         gi.oninput = function () {
-          const g = Number(gi.value);
-          if (g >= 50 && g <= 20000) {
-            qty = Math.round(g) / 1000;
-            chips.forEach(function (x) { x.classList.remove('accent'); });
+          const raw = String(gi.value || '').trim();
+          if (!raw) {
+            qty = lastChip;
+            gh.textContent = '';
+            add.disabled = false;
             paintAdd();
+            return;
           }
+          const g = Number(raw);
+          if (!isFinite(g) || g < 50 || g > 20000) {
+            gh.textContent = 'الوزن من 50 لـ 20000 جرام';
+            add.disabled = true;
+            add.textContent = 'حدد الوزن الأول';
+            return;
+          }
+          gh.textContent = '';
+          add.disabled = false;
+          qty = Math.round(g) / 1000;
+          chips.forEach(function (x) { x.classList.remove('accent'); });
+          paintAdd();
         };
         gf.appendChild(gi);
+        gf.appendChild(gh);
         wrap.appendChild(gf);
       } else {
         const qrow = el('div', 'row');
