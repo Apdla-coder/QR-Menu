@@ -26,13 +26,24 @@
     return n;
   }
   const money = function (v) { return (Math.round(Number(v) * 100) / 100) + ' ج.م'; };
+  function isKg(i) { return !!(i && i.unit === 'kg'); }
+  function kgText(q) { return (Math.round(Number(q) * 1000) / 1000) + ' كجم'; }
+  function lineQty(i, q) { return isKg(i) ? kgText(q) : String(Math.round(Number(q) || 0)); }
+  function priceText(i) { return money(i.price) + (isKg(i) ? ' / كجم' : ''); }
 
   function cartKey() { return 'tably_cart_' + (S.tenant ? S.tenant.id : 'x'); }
   function loadCart() {
     try { S.cart = JSON.parse(localStorage.getItem(cartKey()) || '{}'); } catch (e) { S.cart = {}; }
   }
   function saveCart() { localStorage.setItem(cartKey(), JSON.stringify(S.cart)); }
-  function cartCount() { let n = 0; for (const k in S.cart) n += S.cart[k]; return n; }
+  function cartCount() {
+    let n = 0;
+    for (const k in S.cart) {
+      const it = S.byId && S.byId[k];
+      n += (it && it.unit === 'kg') ? 1 : (Number(S.cart[k]) || 0);
+    }
+    return n;
+  }
   function cartTotal() {
     let t = 0;
     S.items.forEach(function (i) { if (S.cart[i.id]) t += Number(i.price) * S.cart[i.id]; });
@@ -81,7 +92,7 @@
       h.appendChild(e); wrap.appendChild(h);
     }
     const pr = el('div', 'row');
-    pr.appendChild(el('b', 'price', money(item.price)));
+    pr.appendChild(el('b', 'price', priceText(item)));
     pr.appendChild(el('span', '', item.category_name || ''));
     wrap.appendChild(pr);
     if (item.description) {
@@ -92,25 +103,71 @@
     wrap.appendChild(el('div', 'sep'));
 
     if (S.tenant.ordering_enabled !== false) {
-      let qty = 1;
-      const qrow = el('div', 'row');
-      qrow.appendChild(el('b', '', 'الكمية'));
-      const ctl = el('div', '');
-      ctl.style.cssText = 'display:flex;align-items:center;gap:14px';
-      const minus = el('button', 'mini', '−'); minus.style.cssText = 'font-size:19px;font-weight:700';
-      const num = el('b', '', '1'); num.style.cssText = 'min-width:20px;text-align:center;font-size:15px';
-      const plus = el('button', 'mini'); plus.innerHTML = ICO.plus;
-      minus.onclick = function () { qty = Math.max(1, qty - 1); num.textContent = qty; };
-      plus.onclick = function () { qty = Math.min(99, qty + 1); num.textContent = qty; };
-      ctl.appendChild(minus); ctl.appendChild(num); ctl.appendChild(plus);
-      qrow.appendChild(ctl);
-      wrap.appendChild(qrow);
-
+      const kg = isKg(item);
+      let qty = kg ? 0.5 : 1;
       const add = el('button', 'btn accent');
       add.style.cssText = 'width:100%;margin-top:14px';
-      add.textContent = 'أضف للسلة · ' + money(item.price);
+      const paintAdd = function () {
+        add.textContent = 'أضف للسلة · ' + money(item.price * qty) + (kg ? ' (' + kgText(qty) + ')' : '');
+      };
+
+      if (kg) {
+        const qrow = el('div', 'row');
+        qrow.appendChild(el('b', '', 'الوزن'));
+        const box = el('div');
+        box.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
+        const chips = [];
+        [[0.25, 'ربع كيلو'], [0.5, 'نص كيلو'], [1, 'كيلو']].forEach(function (p) {
+          const b = el('button', 'btn sm', p[1]);
+          b.style.cssText = 'min-width:78px';
+          b.onclick = function () {
+            qty = p[0];
+            chips.forEach(function (x) { x.classList.remove('accent'); });
+            b.classList.add('accent');
+            if (gi) gi.value = '';
+            paintAdd();
+          };
+          if (p[0] === qty) b.classList.add('accent');
+          chips.push(b);
+          box.appendChild(b);
+        });
+        qrow.appendChild(box);
+        wrap.appendChild(qrow);
+
+        const gf = el('div', 'field');
+        gf.style.marginTop = '10px';
+        gf.appendChild(el('label', '', 'أو اكتب الوزن بالجرام'));
+        const gi = el('input');
+        gi.type = 'number'; gi.inputMode = 'numeric'; gi.min = '50'; gi.max = '20000'; gi.step = '50';
+        gi.placeholder = '500';
+        gi.oninput = function () {
+          const g = Number(gi.value);
+          if (g >= 50 && g <= 20000) {
+            qty = Math.round(g) / 1000;
+            chips.forEach(function (x) { x.classList.remove('accent'); });
+            paintAdd();
+          }
+        };
+        gf.appendChild(gi);
+        wrap.appendChild(gf);
+      } else {
+        const qrow = el('div', 'row');
+        qrow.appendChild(el('b', '', 'الكمية'));
+        const ctl = el('div', '');
+        ctl.style.cssText = 'display:flex;align-items:center;gap:14px';
+        const minus = el('button', 'mini', '−'); minus.style.cssText = 'font-size:19px;font-weight:700';
+        const num = el('b', '', '1'); num.style.cssText = 'min-width:20px;text-align:center;font-size:15px';
+        const plus = el('button', 'mini'); plus.innerHTML = ICO.plus;
+        minus.onclick = function () { qty = Math.max(1, qty - 1); num.textContent = qty; paintAdd(); };
+        plus.onclick = function () { qty = Math.min(99, qty + 1); num.textContent = qty; paintAdd(); };
+        ctl.appendChild(minus); ctl.appendChild(num); ctl.appendChild(plus);
+        qrow.appendChild(ctl);
+        wrap.appendChild(qrow);
+      }
+
+      paintAdd();
       add.onclick = function () {
-        S.cart[item.id] = (S.cart[item.id] || 0) + qty;
+        S.cart[item.id] = Math.round(((Number(S.cart[item.id]) || 0) + qty) * 1000) / 1000;
         saveCart(); renderBar(); closeSheet();
       };
       wrap.appendChild(add);
@@ -142,7 +199,7 @@
       const left = el('div', '');
       const t = el('b', '', i.name); t.style.fontSize = '14px';
       left.appendChild(t);
-      const q = el('span', '', ' × ' + S.cart[i.id] + ' · ' + money(i.price * S.cart[i.id]));
+      const q = el('span', '', ' × ' + lineQty(i, S.cart[i.id]) + ' · ' + money(i.price * S.cart[i.id]));
       q.style.cssText = 'color:var(--muted);font-size:12px;display:block;margin-top:2px';
       left.appendChild(q);
       r.appendChild(left);
@@ -150,12 +207,16 @@
       ctl.style.cssText = 'display:flex;align-items:center;gap:10px';
       const minus = el('button', 'mini', '−'); minus.style.cssText = 'font-size:17px;font-weight:700';
       const plus = el('button', 'mini'); plus.innerHTML = ICO.plus;
+      const step = isKg(i) ? 0.25 : 1;
       minus.onclick = function () {
-        S.cart[i.id] -= 1;
-        if (S.cart[i.id] <= 0) delete S.cart[i.id];
+        S.cart[i.id] = Math.round((Number(S.cart[i.id]) - step) * 1000) / 1000;
+        if (!(S.cart[i.id] > 0.049)) delete S.cart[i.id];
         saveCart(); renderBar(); openCart();
       };
-      plus.onclick = function () { S.cart[i.id] += 1; saveCart(); renderBar(); openCart(); };
+      plus.onclick = function () {
+        S.cart[i.id] = Math.round((Number(S.cart[i.id]) + step) * 1000) / 1000;
+        saveCart(); renderBar(); openCart();
+      };
       ctl.appendChild(minus); ctl.appendChild(plus);
       r.appendChild(ctl);
       wrap.appendChild(r);
@@ -234,7 +295,7 @@
     if (tableCode) msg += 'ترابيزة: ' + tableCode + '\n';
     msg += '\n';
     lines.forEach(function (i) {
-      msg += '• ' + i.name + ' × ' + S.cart[i.id] + ' = ' + money(i.price * S.cart[i.id]) + '\n';
+      msg += '• ' + i.name + ' × ' + lineQty(i, S.cart[i.id]) + ' = ' + money(i.price * S.cart[i.id]) + '\n';
     });
     msg += '\nالإجمالي: ' + money(cartTotal());
     const note = (($('cartNote') && $('cartNote').value) || '').trim();
@@ -293,7 +354,7 @@
       ph.appendChild(phBlock(item));
       c.classList.add('noimg');
     }
-    ph.appendChild(el('span', 'mprice', money(item.price)));
+    ph.appendChild(el('span', 'mprice', priceText(item)));
     if (item.badge) {
       ph.appendChild(el('span', 'mbadge' + (item.badge === 'عرض' ? ' red' : ''), item.badge));
     }
@@ -313,6 +374,7 @@
       add.onclick = function (ev) {
         ev.stopPropagation();
         if (S.tenant.ordering_enabled === false) { openItem(item); return; }
+        if (isKg(item)) { openItem(item); return; }
         S.cart[item.id] = (S.cart[item.id] || 0) + 1;
         saveCart(); renderBar();
       };
@@ -643,6 +705,8 @@
         if (ca !== cb) return ca - cb;
         return (Number(a.sort) || 0) - (Number(b.sort) || 0);
       });
+      S.byId = {};
+      S.items.forEach(function (x) { S.byId[x.id] = x; });
       try {
         const offs = await API.selectPublic('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
         S.offers = Array.isArray(offs) ? offs : [];

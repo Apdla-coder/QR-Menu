@@ -368,25 +368,17 @@
 
     const f5 = el('div', 'field'); f5.appendChild(el('label', '', 'اللوجو'));
     const lbox = el('div', 'upload');
-    const paintLogo = function () {
-      lbox.innerHTML = '';
-      if (d.logo_url) { const im = el('img'); im.src = d.logo_url; lbox.appendChild(im); }
-      else lbox.innerHTML = '<span style="color:var(--muted);font-size:13px">مفيش لوجو</span>';
-      const cam = el('div', 'cam'); cam.innerHTML = ICO.pencil + '<span>تغيير</span>';
-      lbox.appendChild(cam);
-    };
-    paintLogo();
-    const lf = el('input'); lf.type = 'file'; lf.accept = 'image/*'; lf.style.display = 'none';
-    lbox.onclick = function () { lf.click(); };
-    lf.onchange = async function () {
-      if (!lf.files[0]) return;
-      if (isNew) { alert('ارفع اللوجو بعد ما تحفظ الكافيه.'); return; }
-      try {
-        d.logo_url = await API.upload(lf.files[0], t.id);
-        paintLogo();
-      } catch (e) { alert(humanErr(e)); }
-    };
-    f5.appendChild(lbox); f5.appendChild(lf);
+    const pickLogo = IMGPICK.mount({
+      host: lbox,
+      tenantId: t ? t.id : null,
+      get: function () { return d.logo_url; },
+      set: function (v) { d.logo_url = v; },
+      emptyIcon: '',
+      camIcon: ICO.pencil,
+      label: 'تغيير',
+      onError: function (m) { alert(m); }
+    });
+    f5.appendChild(lbox); f5.appendChild(pickLogo.wrap);
     w.appendChild(f5);
 
     const f6 = el('div', 'field'); f6.appendChild(el('label', '', 'وضع الطلب'));

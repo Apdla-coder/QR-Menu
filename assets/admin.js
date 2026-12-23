@@ -27,6 +27,11 @@
     return n;
   }
   const money = function (v) { return (Math.round(Number(v) * 100) / 100) + ' ج.م'; };
+  function qtyText(it) {
+    const q = Number(it && it.qty) || 0;
+    if (it && it.unit === 'kg') return (Math.round(q * 1000) / 1000) + ' كجم';
+    return String(Math.round(q));
+  }
 
   const PLAN = (window.CFG && CFG.plan) || { trialDays: 14, maxItems: 30, maxBranches: 1, graceDays: 7 };
   function arDate(iso) {
@@ -259,7 +264,7 @@
       const items = el('div', 'oitems');
       (o.order_items || []).forEach(function (it) {
         const r = el('div', 'oline');
-        r.appendChild(el('span', '', it.name + ' × ' + it.qty));
+        r.appendChild(el('span', '', it.name + ' × ' + qtyText(it)));
         r.appendChild(el('b', '', money(it.price * it.qty)));
         items.appendChild(r);
       });
@@ -351,14 +356,14 @@
     const byItem = {};
     live.forEach(function (o) {
       (o.order_items || []).forEach(function (it) {
-        const k = it.name;
-        byItem[k] = byItem[k] || { qty: 0, rev: 0 };
-        byItem[k].qty += it.qty;
-        byItem[k].rev += Number(it.price) * it.qty;
+        const k = it.name + (it.unit === 'kg' ? '\u0000kg' : '');
+        byItem[k] = byItem[k] || { name: it.name, unit: it.unit === 'kg' ? 'kg' : 'piece', qty: 0, rev: 0 };
+        byItem[k].qty += Number(it.qty) || 0;
+        byItem[k].rev += Number(it.price) * Number(it.qty);
       });
     });
-    const top = Object.keys(byItem).map(function (k) { return { name: k, qty: byItem[k].qty, rev: byItem[k].rev }; })
-      .sort(function (a, b) { return b.qty - a.qty; }).slice(0, 6);
+    const top = Object.keys(byItem).map(function (k) { return byItem[k]; })
+      .sort(function (a, b) { return b.rev - a.rev; }).slice(0, 6);
 
     box.appendChild(el('h2', '', 'الأكثر مبيعًا')).style.cssText = 'font-size:16px;margin:18px 0 10px';
     if (!top.length) {
@@ -371,7 +376,7 @@
       const row = el('div', 'rrow');
       const line = el('div', 'rline');
       line.appendChild(el('span', '', t.name));
-      line.appendChild(el('b', '', t.qty + ' × · ' + money(t.rev)));
+      line.appendChild(el('b', '', qtyText(t) + ' · ' + money(t.rev)));
       row.appendChild(line);
       const bar = el('div', 'rbar');
       const fill = el('i'); fill.style.width = Math.max(6, Math.round(t.qty / max * 100)) + '%';
@@ -566,7 +571,7 @@
         const b = el('b', '', it.name);
         if (it.available === false) b.style.color = 'var(--muted)';
         info.appendChild(b);
-        info.appendChild(el('span', '', money(it.price)));
+        info.appendChild(el('span', '', money(it.price) + (it.unit === 'kg' ? ' / كجم' : '')));
         row.appendChild(info);
 
         row.appendChild(switchEl(it.available !== false, async function (on) {
@@ -623,44 +628,54 @@
     w.appendChild(sheetHead(isNew ? 'صنف جديد' : 'تعديل صنف'));
 
     const up = el('div', 'upload');
-    const paint = function () {
-      up.innerHTML = '';
-      if (d.image_url) { const im = el('img'); im.src = d.image_url; up.appendChild(im); }
-      else up.innerHTML = ICO.cup;
-      const cam = el('div', 'cam');
-      cam.innerHTML = ICO.cam + '<span>الصورة</span>';
-      up.appendChild(cam);
-    };
-    paint();
+    const pick = IMGPICK.mount({
+      host: up,
+      tenantId: S.tenant.id,
+      get: function () { return d.image_url; },
+      set: function (v) { d.image_url = v; },
+      emptyIcon: ICO.cup,
+      camIcon: ICO.cam,
+      label: 'الصورة',
+      onError: function (m) { alert(m); },
+      onPick: function () { rmImg.style.display = d.image_url ? '' : 'none'; }
+    });
     const rmImg = el('button', 'btn sm', 'مسح الصورة');
     rmImg.style.cssText = 'width:100%;margin-top:8px;background:transparent;color:var(--red);font-weight:800';
     rmImg.onclick = function () {
       d.image_url = null;
       rmImg.style.display = 'none';
-      paint();
+      pick.paint();
     };
     if (!d.image_url) rmImg.style.display = 'none';
-    const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none';
-    up.onclick = function () { file.click(); };
-    file.onchange = async function () {
-      if (!file.files[0]) return;
-      const cam = up.querySelector('.cam');
-      if (cam) cam.textContent = 'بيرفع...';
-      try {
-        d.image_url = await API.upload(file.files[0], S.tenant.id);
-        rmImg.style.display = '';
-        paint();
-      } catch (e) { alert(e.message); paint(); }
-    };
-    w.appendChild(up); w.appendChild(rmImg); w.appendChild(file);
+    w.appendChild(up); w.appendChild(pick.wrap); w.appendChild(rmImg);
 
     const f1 = el('div', 'field'); f1.appendChild(el('label', '', 'اسم الصنف'));
     const nIn = el('input'); nIn.value = d.name; nIn.placeholder = 'لاتيه ساخن';
     nIn.oninput = function () { d.name = nIn.value; };
     f1.appendChild(nIn); w.appendChild(f1);
 
+    const fu = el('div', 'field'); fu.appendChild(el('label', '', 'الوحدة'));
+    const segU = el('div', 'seg');
+    [['piece', 'بالقطعة'], ['kg', 'بالكيلو']].forEach(function (u) {
+      const b = el('button', (d.unit || 'piece') === u[0] ? 'on' : '', u[1]);
+      b.onclick = function () {
+        d.unit = u[0];
+        Array.prototype.forEach.call(segU.children, function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        priceLabel.textContent = d.unit === 'kg' ? 'السعر (ج.م / كجم)' : 'السعر (ج.م)';
+      };
+      segU.appendChild(b);
+    });
+    fu.appendChild(segU);
+    const uh = el('p', '', 'لو الصنف بيتوزن، السعر يبقى للكيلو، والعميل يختار الوزن بنفسه على المنيو.');
+    uh.style.cssText = 'color:var(--muted);font-size:12px;margin:6px 2px 0;line-height:1.7';
+    fu.appendChild(uh);
+    w.appendChild(fu);
+
     const two = el('div', 'two');
-    const f2 = el('div', 'field'); f2.appendChild(el('label', '', 'السعر (ج.م)'));
+    const f2 = el('div', 'field');
+    const priceLabel = el('label', '', (d.unit === 'kg') ? 'السعر (ج.م / كجم)' : 'السعر (ج.م)');
+    f2.appendChild(priceLabel);
     const pIn = el('input'); pIn.type = 'number'; pIn.inputMode = 'decimal'; pIn.step = '0.5'; pIn.value = d.price;
     pIn.oninput = function () { d.price = pIn.value; };
     f2.appendChild(pIn); two.appendChild(f2);
@@ -718,21 +733,43 @@
         badge: d.badge || null,
         featured: !!d.featured,
         available: d.available !== false,
-        image_url: d.image_url || null
+        image_url: d.image_url || null,
+        unit: d.unit === 'kg' ? 'kg' : 'piece'
       };
       save.disabled = true;
-      try {
+      const write = async function (p) {
         if (isNew) {
-          patch.tenant_id = S.tenant.id;
-          const same = S.items.filter(function (x) { return (x.category_id || null) === (patch.category_id || null); });
-          patch.sort = same.length;
-          const r = await API.insert('items', patch);
+          p.tenant_id = S.tenant.id;
+          const same = S.items.filter(function (x) { return (x.category_id || null) === (p.category_id || null); });
+          p.sort = same.length;
+          const r = await API.insert('items', p);
           const row = Array.isArray(r) ? r[0] : r;
           if (!row || !row.id) throw new Error('مش قادر أحفظ الصنف. اتأكد إن حسابك مربوط بالكافيه، وجرّب تحديث الصفحة.');
-          S.items.push(row);
-        } else {
-          await API.update('items', { id: 'eq.' + item.id }, patch);
-          Object.assign(item, patch);
+          return row;
+        }
+        await API.update('items', { id: 'eq.' + item.id }, p);
+        return null;
+      };
+      try {
+        let used = patch;
+        let row = null;
+        try {
+          row = await write(used);
+        } catch (e1) {
+          const m1 = (e1 && e1.message) || '';
+          // قبل تشغيل db/07_weight.sql مش موجود عمود unit — احفظ الصنف من غيره بدل ما الحفظ يفشل
+          if (/unit/i.test(m1) && /column|does not exist|schema cache/i.test(m1)) {
+            used = Object.assign({}, patch);
+            delete used.unit;
+            row = await write(used);
+          } else {
+            throw e1;
+          }
+        }
+        if (isNew) S.items.push(row);
+        else Object.assign(item, used);
+        if (used !== patch) {
+          alert('الصنف اتحفظ بالقطعة. ميزة البيع بالوزن محتاجة تحديث قاعدة البيانات (db/07_weight.sql) يتشغل الأول.');
         }
         S.items = S.items.slice().sort(bySort);
         closeSheet(); renderItems(); renderStats();
@@ -1137,22 +1174,17 @@
     const lg = el('div', 'field');
     lg.appendChild(el('label', '', 'اللوجو'));
     const lbox = el('div', 'upload');
-    const paintLogo = function () {
-      lbox.innerHTML = '';
-      if (S.draft.logo_url) { const im = el('img'); im.src = S.draft.logo_url; lbox.appendChild(im); }
-      else lbox.innerHTML = '<span style="color:var(--muted);font-size:13px">مفيش لوجو</span>';
-      const cam = el('div', 'cam'); cam.innerHTML = ICO.cam + '<span>تغيير</span>';
-      lbox.appendChild(cam);
-    };
-    paintLogo();
-    const lf = el('input'); lf.type = 'file'; lf.accept = 'image/*'; lf.style.display = 'none';
-    lbox.onclick = function () { lf.click(); };
-    lf.onchange = async function () {
-      if (!lf.files[0]) return;
-      try { S.draft.logo_url = await API.upload(lf.files[0], S.tenant.id); paintLogo(); }
-      catch (e) { alert(e.message); }
-    };
-    lg.appendChild(lbox); lg.appendChild(lf);
+    const pickLogo = IMGPICK.mount({
+      host: lbox,
+      tenantId: S.tenant.id,
+      get: function () { return S.draft.logo_url; },
+      set: function (v) { S.draft.logo_url = v; },
+      emptyIcon: '',
+      camIcon: ICO.cam,
+      label: 'تغيير',
+      onError: function (m) { alert(m); }
+    });
+    lg.appendChild(lbox); lg.appendChild(pickLogo.wrap);
     view.appendChild(lg);
 
     [['phone', 'تليفون', '01000000000'], ['whatsapp', 'واتساب', '201000000000'], ['address', 'العنوان', 'القاهرة الجديدة']].forEach(function (f) {
