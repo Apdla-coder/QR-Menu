@@ -66,3 +66,9 @@ body.menu-app .wrap{max-width:none}
   body{padding-top:env(safe-area-inset-top)}
   body.menu-app{padding-top:0}
 }
+
+/* على الموبايل زر التثبيت بيبقى أيقونة بس عشان الناف مش يتزحم */
+@media (max-width: 620px){
+  .lp-nav-cta .install-btn{padding:10px;border-radius:50%}
+  .lp-nav-cta .install-btn span{display:none}
+}
