@@ -20,6 +20,10 @@
     return s ? '?' + s : '';
   }
 
+  const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* طلب واحد. بيعيد المحاولة لو الشبكة قطعت في طلب قراءة (GET) بس —
+     عشان ما نكررش طلب كتابة زي الأوردر أو الحفظ مرتين. */
   async function raw(path, opts) {
     opts = opts || {};
     const sess = store.get();
@@ -29,16 +33,41 @@
       headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(opts.json);
     }
-    const res = await fetch(U + path, { method: opts.method || 'GET', headers: headers, body: opts.body });
-    const text = await res.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
-    if (!res.ok) {
-      const err = new Error((data && (data.message || data.error_description || data.msg)) || ('HTTP ' + res.status));
-      err.status = res.status; err.data = data;
-      throw err;
+    const method = (opts.method || 'GET').toUpperCase();
+    const tries = method === 'GET' ? 3 : 1;
+    let lastErr = null;
+    for (let attempt = 0; attempt < tries; attempt++) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, opts.timeout || 20000) : null;
+      let res, text;
+      try {
+        res = await fetch(U + path, { method: method, headers: headers, body: opts.body, signal: ctrl ? ctrl.signal : undefined });
+        text = await res.text();
+      } catch (e) {
+        if (timer) clearTimeout(timer);
+        lastErr = e;
+        if (attempt + 1 < tries) { await sleep(600 * (attempt + 1)); continue; }
+        break;
+      }
+      if (timer) clearTimeout(timer);
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+      if (!res.ok) {
+        // 502/503/504 = السيرفر نفسه واقع لحظة → يستاهل محاولة كمان في القراءة بس
+        if (method === 'GET' && (res.status === 502 || res.status === 503 || res.status === 504) && attempt + 1 < tries) {
+          await sleep(700 * (attempt + 1));
+          continue;
+        }
+        const err = new Error((data && (data.message || data.error_description || data.msg)) || ('HTTP ' + res.status));
+        err.status = res.status; err.data = data;
+        throw err;
+      }
+      return data;
     }
-    return data;
+    const err = new Error('مش قادر أوصل للسيرفر. اتأكد من النت، ولو الشبكة عليها فلتر أمان (زي شبكات الشركات) جرّب من شبكة الموبايل.');
+    err.network = true;
+    err.cause = lastErr;
+    throw err;
   }
 
   async function authFetch(path, opts) {
@@ -122,14 +151,31 @@
       const sess = store.get();
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
       const path = tenantId + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
-      const res = await fetch(U + '/storage/v1/object/' + CFG.bucket + '/' + path, {
-        method: 'POST',
-        headers: Object.assign(
-          { apikey: K, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' },
-          sess ? { Authorization: 'Bearer ' + sess.access_token } : {}
-        ),
-        body: file
-      });
+      let res = null, lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          res = await fetch(U + '/storage/v1/object/' + CFG.bucket + '/' + path, {
+            method: 'POST',
+            headers: Object.assign(
+              { apikey: K, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' },
+              sess ? { Authorization: 'Bearer ' + sess.access_token } : {}
+            ),
+            body: file
+          });
+          if (res.ok) break;
+          if (res.status < 500) break;
+        } catch (e) {
+          lastErr = e;
+          if (attempt === 0) await sleep(600);
+          continue;
+        }
+        if (attempt === 0) await sleep(600);
+      }
+      if (!res) {
+        const err = new Error('فشل رفع الصورة: مش قادر أوصل للسيرفر. جرّب تاني أو استخدم لينك صورة.');
+        err.network = true; err.cause = lastErr;
+        throw err;
+      }
       if (!res.ok) {
         let m = 'فشل رفع الصورة';
         try { const j = await res.json(); m = j.message || m; } catch (e) { }

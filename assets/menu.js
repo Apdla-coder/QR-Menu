@@ -30,9 +30,16 @@
   function kgText(q) { return (Math.round(Number(q) * 1000) / 1000) + ' كجم'; }
   function lineQty(i, q) { return isKg(i) ? kgText(q) : String(Math.round(Number(q) || 0)); }
   function priceText(i) { return money(i.price) + (isKg(i) ? ' / كجم' : ''); }
+  /* اسم الترابيزة اللي بيتعرض للعميل: اسم الترابيزة من الداتابيز لو موجود، وإلا الكود */
+  function tableName(code) {
+    const c = code || tableCode;
+    if (!c) return '';
+    const l = (c === tableCode && S.tableLabel) ? String(S.tableLabel).trim() : '';
+    if (!l) return 'ترابيزة ' + c;
+    return /ترابيزة|طاولة/.test(l) ? l : 'ترابيزة ' + l;
+  }
 
-  function cartKey() { return 'tably_cart_' + (S.tenant ? S.tenant.id : 'x'); }
-  function loadCart() {
+  function cartKey() { return 'tably_cart_' + (S.tenant ? S.tenant.id : 'x'); }  function loadCart() {
     try { S.cart = JSON.parse(localStorage.getItem(cartKey()) || '{}'); } catch (e) { S.cart = {}; }
   }
   function saveCart() { localStorage.setItem(cartKey(), JSON.stringify(S.cart)); }
@@ -313,7 +320,7 @@
   function waSend(lines) {
     const wa = (S.tenant.whatsapp || '').replace(/[^\d]/g, '');
     let msg = 'طلب من ' + S.tenant.name + '\n';
-    if (tableCode) msg += 'ترابيزة: ' + tableCode + '\n';
+    if (tableCode) msg += tableName() + '\n';
     msg += '\n';
     lines.forEach(function (i) {
       msg += '• ' + i.name + ' × ' + lineQty(i, S.cart[i.id]) + ' = ' + money(i.price * S.cart[i.id]) + '\n';
@@ -337,7 +344,7 @@
     const num = r && r.number ? '#' + r.number : '';
     box.appendChild(el('p', 'done-l', 'رقم الطلب ' + num + ' · ' + money(r && r.total ? r.total : cartTotal())));
     const tb = (r && r.table) || tableCode;
-    if (tb) box.appendChild(el('p', 'done-n', 'ترابيزة ' + tb));
+    if (tb) box.appendChild(el('p', 'done-n', tableName(tb)));
     wrap.appendChild(box);
     const ok = el('button', 'btn accent');
     ok.style.cssText = 'width:100%;margin-top:10px';
@@ -712,6 +719,13 @@
 
       const cats = await API.selectPublic('categories', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
       const items = await API.selectPublic('items', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
+      if (tableCode) {
+        try {
+          const tbs = await API.selectPublic('tables', { select: 'code,label', tenant_id: 'eq.' + S.tenant.id });
+          const hit = (tbs || []).filter(function (x) { return x.code === tableCode; })[0];
+          if (hit && hit.label) S.tableLabel = hit.label;
+        } catch (e) { }
+      }
       S.cats = cats || [];
       const catName = {};
       S.cats.forEach(function (c) { catName[c.id] = c.name; });
@@ -742,7 +756,7 @@
       $('q').addEventListener('input', function (e) {
         S.q = e.target.value; S.active = 'all'; renderChips(); renderFeatured(); renderList();
       });
-      if (tableCode) $('sub').textContent = (S.tenant.address ? S.tenant.address + ' · ' : '') + 'ترابيزة ' + tableCode;
+      if (tableCode) $('sub').textContent = (S.tenant.address ? S.tenant.address + ' · ' : '') + tableName();
     } catch (e) {
       console.error(e);
       if (!retried) { retried = true; setTimeout(function () { boot(); }, 900); return; }

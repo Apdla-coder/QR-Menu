@@ -6,7 +6,7 @@
 <meta name="theme-color" id="tcolor" content="#452449">
 <title>لوحة التحكم</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link rel="stylesheet" href="assets/style.css?v=11">
 </head>
 <body>
 
@@ -53,25 +53,40 @@
     <div id="subbar"></div>
   </div>
   <div class="wrap">
-    <div class="tabs six" id="tabs">
+    <div class="tabs seven" id="tabs">
       <button data-v="items" class="on">الأصناف</button>
       <button data-v="cats">الأقسام</button>
       <button data-v="offers">العروض</button>
+      <button data-v="tables">الترابيزات</button>
       <button data-v="orders">الطلبات</button>
       <button data-v="reports">التقارير</button>
       <button data-v="settings">الإعدادات</button>
     </div>
     <div id="view"></div>
   </div>
+
+  <div class="wrap hide" id="qrView">
+    <div class="noprint" style="display:flex;align-items:center;gap:10px;margin:16px 0 8px">
+      <button class="mini" id="qrBack" style="background:var(--sand)" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <h2 style="font-size:18px;margin:0;flex:1" id="qrTitle">كيو ار</h2>
+      <button class="btn accent sm noprint" id="qrPrintBtn">طباعة</button>
+    </div>
+    <div class="printhead" id="printHead"></div>
+    <div class="qrgrid" id="qrGrid"></div>
+  </div>
 </section>
 
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-in" id="sheetIn"></div></div>
 
-<script src="assets/config.js?v=12"></script>
-<script src="assets/api.js?v=5"></script>
+<script src="assets/config.js?v=13"></script>
+<script src="assets/api.js?v=6"></script>
 <script src="assets/theme.js?v=6"></script>
 <script src="assets/imgpick.js?v=1"></script>
-<script src="assets/admin.js?v=14"></script>
+<script src="assets/qrcode.js?v=6"></script>
+<script src="assets/qr.js?v=1"></script>
+<script src="assets/admin.js?v=15"></script>
 </body>
 </html>

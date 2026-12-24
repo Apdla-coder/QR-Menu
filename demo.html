@@ -11,8 +11,8 @@
 <meta property="og:type" content="website">
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="%23452449"/><text x="32" y="45" font-family="system-ui,sans-serif" font-size="36" font-weight="700" fill="%23F5C518" text-anchor="middle">T</text></svg>'>
 <link rel="stylesheet" href="assets/fonts/plex.css?v=5">
-<link rel="stylesheet" href="assets/style.css?v=10">
-<link rel="stylesheet" href="assets/demo.css?v=1">
+<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/demo.css?v=2">
 </head>
 <body class="dm-body">
 
@@ -285,6 +285,21 @@
 
   search.addEventListener('input', render);
   render();
+
+  /* أزرار + في المنيو التجريبي: بتوضّح إنها بتشتغل في منيو الكافيه الحقيقي */
+  var toast = document.createElement('div');
+  toast.className = 'dm-toast';
+  toast.textContent = 'ده منيو تجريبي — أزرار الطلب دي بتشتغل فعلاً في منيو كافيهك. اعمل حسابك وشوفها.';
+  document.body.appendChild(toast);
+  var tId = null;
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.dm-add') : null;
+    if (!b) return;
+    e.preventDefault();
+    toast.classList.add('on');
+    clearTimeout(tId);
+    tId = setTimeout(function () { toast.classList.remove('on'); }, 3000);
+  });
 })();
 </script>
 </body>

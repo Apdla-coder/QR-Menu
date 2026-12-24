@@ -1,7 +1,7 @@
 /* platform super admin */
 (function () {
   const $ = function (id) { return document.getElementById(id); };
-  const S = { profile: null, tenants: [], counts: {}, tablesBy: {}, q: '', qrTenant: null, authMode: 'login' };
+  const S = { profile: null, tenants: [], counts: {}, tablesBy: {}, tablesRows: {}, q: '', qrTenant: null, authMode: 'login' };
 
   const ICO = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -142,7 +142,20 @@
     };
     $('printBtn').onclick = function () { window.print(); };
     $('printAllBtn').onclick = function () { printAll(); };
-    $('nTables').onchange = function () { if (S.qrTenant) renderQR(); };
+    $('nTables').onchange = async function () {
+      const t = S.qrTenant;
+      if (!t) return;
+      const n = Math.max(1, Math.min(60, Number($('nTables').value) || 1));
+      const msg = $('nTablesMsg');
+      if (msg) msg.textContent = 'بيظبط الترابيزات...';
+      try {
+        await syncTablesFor(t.id, n);
+        if (msg) msg.textContent = 'اتظبطت: ' + n + ' ترابيزة';
+        renderQR();
+      } catch (e) {
+        if (msg) msg.textContent = 'مش قادر أظبط العدد: ' + ((e && e.message) || '');
+      }
+    };
     await load();
   }
 
@@ -151,23 +164,29 @@
     try { rows = await API.rpc('admin_tenant_list'); } catch (e) { rows = null; }
     S.counts = {};
     S.tablesBy = {};
+    S.tablesRows = {};
+    let allTables = [];
+    try {
+      allTables = await API.select('tables', { select: 'id,tenant_id,code,label', order: 'code.asc' }) || [];
+    } catch (e) { allTables = []; }
+    allTables.forEach(function (x) {
+      (S.tablesRows[x.tenant_id] = S.tablesRows[x.tenant_id] || []).push(x);
+    });
     if (Array.isArray(rows)) {
       rows.forEach(function (x) {
         S.counts[x.id] = Number(x.items) || 0;
-        S.tablesBy[x.id] = Number(x.tables) || 0;
+        S.tablesBy[x.id] = (S.tablesRows[x.id] || []).length || Number(x.tables) || 0;
       });
       S.tenants = rows;
     } else {
-      const [t, items, tables] = await Promise.all([
+      const [t, items] = await Promise.all([
         API.select('tenants', { select: '*', order: 'created_at.asc' }),
-        API.select('items', { select: 'id,tenant_id' }),
-        API.select('tables', { select: 'tenant_id,code' })
+        API.select('items', { select: 'id,tenant_id' })
       ]);
       (items || []).forEach(function (i) { S.counts[i.tenant_id] = (S.counts[i.tenant_id] || 0) + 1; });
-      (tables || []).forEach(function (x) { S.tablesBy[x.tenant_id] = (S.tablesBy[x.tenant_id] || 0) + 1; });
       S.tenants = (t || []).map(function (x) {
         x.items = S.counts[x.id] || 0;
-        x.tables = S.tablesBy[x.id] || 0;
+        x.tables = (S.tablesRows[x.id] || []).length;
         return x;
       });
     }
@@ -248,9 +267,17 @@
       return nx - ny;
     });
     for (let i = have.length - 1; i >= n; i--) await API.remove('tables', { id: 'eq.' + have[i].id });
+    const used = {};
+    have.forEach(function (x) { used[x.code] = 1; });
     for (let i = have.length; i < n; i++) {
-      await API.insert('tables', { tenant_id: tid, code: 'T' + (i + 1), label: 'ترابيزة ' + (i + 1) });
+      let k = i + 1, code = 'T' + k;
+      while (used[code]) { k++; code = 'T' + k; }
+      used[code] = 1;
+      await API.insert('tables', { tenant_id: tid, code: code, label: 'ترابيزة ' + k });
     }
+    const fresh = await API.select('tables', { select: 'id,tenant_id,code,label', tenant_id: 'eq.' + tid, order: 'code.asc' }) || [];
+    S.tablesRows[tid] = fresh;
+    S.tablesBy[tid] = fresh.length;
   }
 
   function subSection(t) {
@@ -472,7 +499,8 @@
           });
         }
         if (tid && Number(d.tables)) {
-          try { await syncTablesFor(tid, Number(d.tables)); } catch (e) { }
+          try { await syncTablesFor(tid, Number(d.tables)); }
+          catch (e) { alert('الكافيه اتحفظ، بس الترابيزات مش اتظبطت: ' + ((e && e.message) || '')); }
         }
         if (tid && oi.value.trim()) {
           const em = oi.value.trim(), pw = pi.value;
@@ -491,44 +519,54 @@
   }
 
   /* ---------- QR ---------- */
+  function tenantTables(tid) {
+    return (S.tablesRows[tid] || []).slice().sort(function (a, b) {
+      const na = Number(String(a.code || '').replace(/\D/g, '')) || 0;
+      const nb = Number(String(b.code || '').replace(/\D/g, '')) || 0;
+      return na - nb || String(a.code).localeCompare(String(b.code));
+    });
+  }
+  function tableLabel(t, i) { return (t && t.label) || ('ترابيزة ' + (i + 1)); }
+
   function showQR(t) {
     S.qrTenant = t;
     $('mainView').classList.add('hide');
     $('qrView').classList.remove('hide');
     $('qrTools').style.display = '';
     $('qrTitle').textContent = 'كيو ار · ' + t.name;
-    $('nTables').value = Math.max(1, Math.min(40, S.tablesBy[t.id] || 6));
+    $('nTables').value = Math.max(1, Math.min(40, tenantTables(t.id).length || 1));
     renderQR();
   }
 
-  function qrCard(url, label) {
-    const card = el('div', 'qrcard');
-    const img = el('img');
-    try {
-      const q = qrcode(0, 'M');
-      q.addData(url);
-      q.make();
-      img.src = q.createDataURL(6, 2);
-    } catch (e) { img.alt = 'QR'; }
-    card.appendChild(img);
-    card.appendChild(el('b', '', label));
-    card.appendChild(el('span', '', url));
+  function qrCard(t, table, idx) {
+    const url = QRLIB.linkFor(t.slug, table.code);
+    const label = tableLabel(table, idx);
+    const card = QRLIB.card(url, label, t.name);
+    const dl = el('button', 'mini noprint');
+    dl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>';
+    dl.title = 'تنزيل الصورة';
+    dl.style.cssText = 'margin:6px auto 0;display:flex;align-items:center;justify-content:center;width:100%';
+    dl.onclick = function () { QRLIB.save(QRLIB.poster(url, t.name, label), 'qr-' + t.slug + '-' + table.code + '.png'); };
+    card.appendChild(dl);
     return card;
   }
 
-  function menuBase() { return new URL('menu.html', location.href).toString(); }
+  function menuBase() { return QRLIB.menuBase(); }
 
   function renderQR() {
     const t = S.qrTenant;
     if (!t) return;
-    const n = Math.max(1, Math.min(40, Number($('nTables').value) || 6));
-    const base = menuBase();
+    const rows = tenantTables(t.id);
     const grid = $('qrGrid');
     grid.innerHTML = '';
     $('printHead').textContent = t.name + ' · منيو الكيو ار';
-    for (let i = 1; i <= n; i++) {
-      grid.appendChild(qrCard(base + '?c=' + encodeURIComponent(t.slug) + '&t=' + i, 'ترابيزة ' + i));
+    if (!rows.length) {
+      const p = el('p', '', 'مفيش ترابيزات للكافيه ده لسه. حدّد العدد فوق واضغط على الشاشة تاني، أو ضيفهم من تاب «الترابيزات» في لوحة صاحب الكافيه.');
+      p.style.cssText = 'grid-column:1/-1;color:var(--muted);font-size:13px;text-align:center;padding:20px 0;line-height:1.9';
+      grid.appendChild(p);
+      return;
     }
+    rows.forEach(function (x, i) { grid.appendChild(qrCard(t, x, i)); });
   }
 
   /* one print job for every café and every table */
@@ -540,20 +578,22 @@
     $('qrTools').style.display = 'none';
     $('qrTitle').textContent = 'كل الكيو ار';
     $('printHead').textContent = 'كيو ار المنيو · Tably';
-    const base = menuBase();
     const grid = $('qrGrid');
     grid.innerHTML = '';
     S.tenants.forEach(function (t) {
-      const n = Math.max(1, Math.min(40, S.tablesBy[t.id] || 6));
+      const rows = tenantTables(t.id);
       const g = el('div', 'qrgroup');
       g.appendChild(el('b', '', t.name));
-      g.appendChild(el('span', '', n + ' ترابيزة'));
+      g.appendChild(el('span', '', rows.length + ' ترابيزة'));
       grid.appendChild(g);
-      for (let i = 1; i <= n; i++) {
-        grid.appendChild(qrCard(base + '?c=' + encodeURIComponent(t.slug) + '&t=' + i, 'ترابيزة ' + i));
+      if (!rows.length) {
+        const p = el('p', '', 'مفيش ترابيزات');
+        p.style.cssText = 'grid-column:1/-1;color:var(--muted);font-size:12px';
+        grid.appendChild(p);
       }
+      rows.forEach(function (x, i) { grid.appendChild(qrCard(t, x, i)); });
     });
-    window.print();
+    setTimeout(function () { window.print(); }, 300);
   }
 
   boot();

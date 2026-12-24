@@ -156,3 +156,10 @@
 @media (max-width: 360px){
   .dm-grid{ grid-template-columns: 1fr; }
 }
+
+/* toast for the demo menu's add buttons */
+.dm-toast{position:fixed;left:14px;right:14px;bottom:96px;z-index:80;background:#2B1A2E;color:#fff;
+  font:600 13px/1.7 system-ui,-apple-system,sans-serif;padding:12px 14px;border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center;opacity:0;transform:translateY(10px);
+  pointer-events:none;transition:.22s;max-width:520px;margin:0 auto}
+.dm-toast.on{opacity:1;transform:translateY(0)}
