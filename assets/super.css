@@ -1,0 +1,92 @@
+/* Taply — لوحة السوبر أدمن (بتكمل على ستايل المنصة الأساسي في style.css) */
+
+.sa-tag{display:inline-block;vertical-align:middle;margin-inline-start:6px;padding:2px 9px;border-radius:999px;
+  background:var(--accent);color:#2B1A2E;font-size:11px;font-weight:800;letter-spacing:0}
+.sa-load{color:var(--muted);text-align:center;padding:28px 0;font-size:14px}
+.sa-note{color:var(--muted);font-size:12.5px;line-height:1.8;margin:6px 2px 10px}
+.sa-h2{font-size:16px;margin:20px 0 10px;font-weight:800;color:var(--primary)}
+.sa-h3{font-size:15px;margin:16px 0 8px;font-weight:800;color:var(--primary)}
+
+/* quick actions */
+.sa-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}
+.sa-qb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:#fff;border:1.5px solid var(--sand);border-radius:16px;padding:12px 8px;
+  font:700 11.5px/1.4 system-ui,-apple-system,sans-serif;color:var(--primary);box-shadow:var(--sh);min-height:74px}
+.sa-qb svg{width:20px;height:20px;color:var(--primary)}
+.sa-qb.primary{background:var(--accent);border-color:transparent;color:#2B1A2E}
+.sa-qb.primary svg{color:#2B1A2E}
+
+/* small stat cards */
+.sa-mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 2px}
+.sa-sheet-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.sa-mini{background:#fff;border-radius:14px;padding:10px;text-align:center;box-shadow:var(--sh)}
+.sa-mini b{display:block;font-size:17px;color:var(--primary)}
+.sa-mini span{font-size:11.5px;color:var(--muted)}
+
+/* top cafés */
+.sa-rank{display:flex;flex-direction:column;gap:8px}
+.sa-rank-row{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:var(--sh);cursor:pointer}
+.sa-rank-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sa-rank-top b{font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sa-rank-top span{font-size:11.5px;color:var(--muted);flex:0 0 auto}
+.sa-bar{height:6px;border-radius:99px;background:var(--sand);overflow:hidden}
+.sa-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+
+/* orders */
+.sa-order{background:#fff;border-radius:16px;padding:10px 12px;box-shadow:var(--sh);margin-bottom:8px;cursor:pointer}
+.sa-order-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sa-order-top b{font-size:14px;color:var(--primary)}
+.sa-order-top span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.sa-order-bot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.sa-order-bot b{font-size:13px;color:var(--ink)}
+.sa-order-bot span{font-size:11.5px;color:var(--muted)}
+
+/* filters */
+.sa-filters{display:flex;gap:8px;margin:12px 0 0}
+.sa-filters select{flex:1;background:#fff;border:1.5px solid var(--sand);border-radius:14px;padding:11px 12px;
+  font:600 13px system-ui,-apple-system,sans-serif;color:var(--ink);outline:0}
+.sa-chips{margin-top:10px}
+.sa-chips .chip{border:0;background:#fff;box-shadow:var(--sh);font:700 12.5px system-ui,-apple-system,sans-serif;color:var(--muted)}
+.sa-chips .chip.on{background:var(--accent);color:var(--ink)}
+
+/* search row */
+.sa-search{display:flex;gap:8px;margin:14px 0 10px}
+.sa-search input{flex:1;background:#fff;border:1.5px solid var(--sand);border-radius:14px;padding:12px 14px;outline:0;
+  font:600 13.5px system-ui,-apple-system,sans-serif}
+.sa-add{flex:0 0 46px;width:46px;height:46px;border-radius:14px;background:var(--accent);color:#2B1A2E;
+  display:flex;align-items:center;justify-content:center}
+.sa-add svg{width:20px;height:20px}
+
+/* café rows */
+.sa-cafe{cursor:pointer;align-items:flex-start}
+.sa-cafe .info b{font-size:15px}
+.sa-cafe .tline{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+
+/* codes */
+.sa-code{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;
+  padding:10px 12px;box-shadow:var(--sh);margin-bottom:8px}
+.sa-code-l{min-width:0}
+.sa-code-l b{display:block;font-size:14px;color:var(--primary);direction:ltr;text-align:right}
+.sa-code-l span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sa-code-r{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+
+/* settings cards */
+.sa-card{background:#fff;border-radius:16px;padding:6px 14px;box-shadow:var(--sh);margin-bottom:6px}
+.sa-kv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--sand)}
+.sa-kv:last-child{border-bottom:0}
+.sa-kv span{font-size:12.5px;color:var(--muted)}
+.sa-kv b{font-size:13px;color:var(--ink);word-break:break-all;text-align:left}
+.sa-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.sa-tools .sa-qb{flex-direction:row;justify-content:flex-start;gap:8px;min-height:54px;font-size:12.5px;text-align:right}
+
+/* sheet bits */
+.sa-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 4px}
+.sa-sec{margin-top:16px;border-top:1px solid var(--sand);padding-top:12px}
+.sa-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sa-grid2 .btn{height:44px;font-size:13px}
+
+/* wide screens: keep it tidy */
+@media (min-width:640px){
+  .sa-quick{grid-template-columns:repeat(3,1fr)}
+  .sa-mini-grid{grid-template-columns:repeat(3,1fr)}
+}
