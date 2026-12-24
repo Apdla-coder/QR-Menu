@@ -2,6 +2,7 @@
    بيعتمد على assets/qrcode.js (Kazuhiko Arase, MIT) اللي بيحط window.qrcode */
 (function () {
   function menuBase() {
+    if (window.CFG && CFG.menuBase) return CFG.menuBase();
     var u = new URL('menu.html', location.href);
     u.hash = '';
     u.search = '';
@@ -9,6 +10,7 @@
   }
 
   function linkFor(slug, code) {
+    if (window.CFG && CFG.menuUrl) return CFG.menuUrl(slug || '', code || '');
     var u = menuBase() + '?c=' + encodeURIComponent(slug || '');
     if (code) u += '&t=' + encodeURIComponent(code);
     return u;

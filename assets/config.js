@@ -2,7 +2,23 @@ window.CFG = {
   url: 'https://xdiwdfbzcjnzgiafgweb.supabase.co',
   key: 'sb_publishable_5c7_hbriD37FSnECFk3xeA_d3BWM3Q3',
   bucket: 'menu',
-  build: 'saas-2026-12-24-m'
+  build: 'saas-2026-12-24-n'
+};
+
+/* اللينك الأساسي للمنيو: مكان واحد بس. أي لينك أو QR بيتولّد في أي صفحة بياخده من هنا.
+   غيّر السطر ده بس لو الدومين اتغيّر — كل الأكواد القديمة المطبوعة تفضل شغالة على الدومين التاني. */
+window.CFG.base = 'https://taply-f29.pages.dev';
+
+window.CFG.menuBase = function () {
+  return String(window.CFG.base || '').replace(/\/+$/, '') + '/menu.html';
+};
+
+window.CFG.menuUrl = function (slug, code) {
+  var u = window.CFG.menuBase();
+  var q = [];
+  if (slug) q.push('c=' + encodeURIComponent(slug));
+  if (code) q.push('t=' + encodeURIComponent(code));
+  return q.length ? u + '?' + q.join('&') : u;
 };
 
 /* خطة الاشتراك: الأرقام كلها هنا في مكان واحد.

@@ -37,7 +37,7 @@
   function paintSlug() {
     const v = $('cslug').value.trim();
     let base = '';
-    try { base = new URL('menu.html', location.href).toString(); } catch (e) { base = 'menu.html'; }
+    try { base = (window.CFG && CFG.menuBase) ? CFG.menuBase() : new URL('menu.html', location.href).toString(); } catch (e) { base = 'menu.html'; }
     $('slugHint').textContent = base + '?c=' + (v || '...');
   }
 

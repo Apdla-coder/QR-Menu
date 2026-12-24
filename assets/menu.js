@@ -549,6 +549,7 @@
 
   /* ---------- مشاركة + اطلب تاني ---------- */
   function menuUrl() {
+    if (window.CFG && CFG.menuUrl) return CFG.menuUrl(slug);
     const u = new URL('menu.html', location.href);
     u.search = '?c=' + encodeURIComponent(slug);
     return u.toString();

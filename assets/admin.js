@@ -1689,7 +1689,7 @@
 
     view.appendChild(el('h2', '', 'لينك المنيو')).style.cssText = 'font-size:17px;margin:18px 0 10px';
     const mf = el('div', 'field');
-    const murl = new URL('menu.html?c=' + S.tenant.slug, location.href).toString();
+    const murl = (window.CFG && CFG.menuUrl) ? CFG.menuUrl(S.tenant.slug) : new URL('menu.html?c=' + S.tenant.slug, location.href).toString();
     const mrow = el('div');
     mrow.style.cssText = 'display:flex;gap:8px;align-items:center';
     const mIn = el('input');

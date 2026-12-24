@@ -336,7 +336,7 @@
     sIn.value = d.slug; sIn.placeholder = 'smile';
     sIn.dir = 'ltr'; sIn.autocomplete = 'off'; sIn.autocapitalize = 'none'; sIn.spellcheck = false;
     f2.appendChild(sIn);
-    const base = new URL('menu.html', location.href).toString();
+    const base = (window.CFG && CFG.menuBase) ? CFG.menuBase() : new URL('menu.html', location.href).toString();
     const prev = el('p', '');
     prev.style.cssText = 'font-size:12px;margin:6px 2px 0;color:var(--muted);direction:ltr;text-align:right;word-break:break-all';
     const warn = el('p', '');
@@ -577,7 +577,7 @@
     $('qrView').classList.remove('hide');
     $('qrTools').style.display = 'none';
     $('qrTitle').textContent = 'كل الكيو ار';
-    $('printHead').textContent = 'كيو ار المنيو · Tably';
+    $('printHead').textContent = 'كيو ار المنيو · Taply';
     const grid = $('qrGrid');
     grid.innerHTML = '';
     S.tenants.forEach(function (t) {
