@@ -39,10 +39,25 @@
     return /ترابيزة|طاولة/.test(l) ? l : 'ترابيزة ' + l;
   }
 
-  function cartKey() { return 'tably_cart_' + (S.tenant ? S.tenant.id : 'x'); }  function loadCart() {
-    try { S.cart = JSON.parse(localStorage.getItem(cartKey()) || '{}'); } catch (e) { S.cart = {}; }
+  function cartKey() { return 'tably_cart_' + (S.tenant ? S.tenant.id : 'x'); }
+  function loadCart() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(cartKey()) || 'null');
+      if (raw && raw.q && typeof raw.q === 'object') { S.cart = raw.q; S.cartO = raw.o || {}; }
+      else { S.cart = (raw && typeof raw === 'object') ? raw : {}; S.cartO = {}; }
+    } catch (e) { S.cart = {}; S.cartO = {}; }
   }
-  function saveCart() { localStorage.setItem(cartKey(), JSON.stringify(S.cart)); }
+  function saveCart() {
+    try { localStorage.setItem(cartKey(), JSON.stringify({ q: S.cart, o: S.cartO || {} })); } catch (e) { }
+  }
+  function optExtra(id) {
+    const o = (S.cartO || {})[id];
+    return o && o.extra ? Number(o.extra) : 0;
+  }
+  function optText(id) {
+    const o = (S.cartO || {})[id];
+    return o && o.names && o.names.length ? o.names.join(' · ') : '';
+  }
   function cartCount() {
     let n = 0;
     for (const k in S.cart) {
@@ -53,7 +68,7 @@
   }
   function cartTotal() {
     let t = 0;
-    S.items.forEach(function (i) { if (S.cart[i.id]) t += Number(i.price) * S.cart[i.id]; });
+    S.items.forEach(function (i) { if (S.cart[i.id]) t += (Number(i.price) + optExtra(i.id)) * S.cart[i.id]; });
     return t;
   }
 
@@ -114,9 +129,62 @@
       let qty = kg ? 0.5 : 1;
       const add = el('button', 'btn accent');
       add.style.cssText = 'width:100%;margin-top:14px';
-      const paintAdd = function () {
-        add.textContent = 'أضف للسلة · ' + money(item.price * qty) + (kg ? ' (' + kgText(qty) + ')' : '');
+
+      /* الخيارات المتاحة للصنف ده */
+      const list = (S.opts && S.opts[item.id]) || [];
+      const chosen = {};
+      const groups = {};
+      list.forEach(function (o) {
+        const g = o.group_name || 'خيارات';
+        (groups[g] = groups[g] || []).push(o);
+      });
+      const extraNow = function () {
+        let x = 0;
+        Object.keys(chosen).forEach(function (g) {
+          (chosen[g] || []).forEach(function (n) {
+            const hit = list.filter(function (o) { return (o.group_name || 'خيارات') === g && o.name === n; })[0];
+            if (hit) x += Number(hit.price_delta) || 0;
+          });
+        });
+        return x;
       };
+      const paintAdd = function () {
+        const unit = Number(item.price) + extraNow();
+        add.textContent = 'أضف للسلة · ' + money(unit * qty) + (kg ? ' (' + kgText(qty) + ')' : '');
+      };
+
+      if (list.length) {
+        Object.keys(groups).forEach(function (g) {
+          const opts = groups[g];
+          const multi = !!opts[0].multi;
+          const box = el('div', 'optgrp');
+          const h = el('div', 'opth');
+          h.appendChild(el('b', '', g));
+          h.appendChild(el('span', '', multi ? 'اختياري' : 'اختار واحد'));
+          box.appendChild(h);
+          const wrap2 = el('div', 'optrow');
+          chosen[g] = [];
+          opts.forEach(function (o) {
+            const b = el('button', 'optchip' + (o.is_default ? ' on' : ''), o.name + (Number(o.price_delta) ? ' +' + money(o.price_delta) : ''));
+            if (o.is_default && !multi) chosen[g] = [o.name];
+            b.onclick = function () {
+              if (multi) {
+                const idx = chosen[g].indexOf(o.name);
+                if (idx > -1) { chosen[g].splice(idx, 1); b.classList.remove('on'); }
+                else { chosen[g].push(o.name); b.classList.add('on'); }
+              } else {
+                chosen[g] = [o.name];
+                Array.prototype.forEach.call(wrap2.children, function (x) { x.classList.remove('on'); });
+                b.classList.add('on');
+              }
+              paintAdd();
+            };
+            wrap2.appendChild(b);
+          });
+          box.appendChild(wrap2);
+          wrap.appendChild(box);
+        });
+      }
 
       if (kg) {
         let lastChip = qty;
@@ -196,6 +264,12 @@
       paintAdd();
       add.onclick = function () {
         S.cart[item.id] = Math.round(((Number(S.cart[item.id]) || 0) + qty) * 1000) / 1000;
+        S.cartO = S.cartO || {};
+        const names = [];
+        Object.keys(chosen).forEach(function (g) { names.push.apply(names, chosen[g]); });
+        const extra = extraNow();
+        if (names.length || extra) S.cartO[item.id] = { names: names, extra: extra };
+        else delete S.cartO[item.id];
         saveCart(); renderBar(); closeSheet();
       };
       wrap.appendChild(add);
@@ -240,7 +314,13 @@
       const left = el('div', '');
       const t = el('b', '', i.name); t.style.fontSize = '14px';
       left.appendChild(t);
-      const q = el('span', '', ' × ' + lineQty(i, S.cart[i.id]) + ' · ' + money(i.price * S.cart[i.id]));
+      const ot = optText(i.id);
+      if (ot) {
+        const op = el('span', '', ot);
+        op.style.cssText = 'color:var(--primary);font-size:11.5px;display:block;margin-top:2px;opacity:.85';
+        left.appendChild(op);
+      }
+      const q = el('span', '', ' × ' + lineQty(i, S.cart[i.id]) + ' · ' + money((Number(i.price) + optExtra(i.id)) * S.cart[i.id]));
       q.style.cssText = 'color:var(--muted);font-size:12px;display:block;margin-top:2px';
       left.appendChild(q);
       r.appendChild(left);
@@ -293,7 +373,10 @@
           send.textContent = 'بيبعت...';
           errBox.textContent = '';
           try {
-            const payload = Object.keys(S.cart).map(function (id) { return { id: id, qty: S.cart[id] }; });
+            const payload = Object.keys(S.cart).map(function (id) {
+              const o = (S.cartO || {})[id];
+              return { id: id, qty: S.cart[id], opts: o && o.names ? o.names : [] };
+            });
             const r = await API.rpcPublic('place_order', {
               p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null
             });
@@ -339,7 +422,7 @@
     if (tableCode) msg += tableName() + '\n';
     msg += '\n';
     lines.forEach(function (i) {
-      msg += '• ' + i.name + ' × ' + lineQty(i, S.cart[i.id]) + ' = ' + money(i.price * S.cart[i.id]) + '\n';
+      msg += '• ' + i.name + (optText(i.id) ? ' (' + optText(i.id) + ')' : '') + ' × ' + lineQty(i, S.cart[i.id]) + ' = ' + money((Number(i.price) + optExtra(i.id)) * S.cart[i.id]) + '\n';
     });
     msg += '\nالإجمالي: ' + money(cartTotal());
     const note = (($('cartNote') && $('cartNote').value) || '').trim();
@@ -846,6 +929,15 @@
       });
       S.byId = {};
       S.items.forEach(function (x) { S.byId[x.id] = x; });
+
+      /* خيارات الأصناف (أحجام/إضافات) — لو الجدول لسه مش موجود المنيو بيفضل شغال عادي */
+      S.opts = {};
+      try {
+        const rows = await API.selectPublic('item_options', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort.asc' });
+        (rows || []).forEach(function (o) {
+          (S.opts[o.item_id] = S.opts[o.item_id] || []).push(o);
+        });
+      } catch (e) { S.opts = {}; }
       try {
         const offs = await API.selectPublic('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
         S.offers = Array.isArray(offs) ? offs : [];

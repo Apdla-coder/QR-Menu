@@ -380,3 +380,9 @@ img{display:block}
 .qrcard .mini{margin-top:6px}
 @media print{ .qrcard .mini{display:none!important} }
 
+
+/* item options editor (owner) */
+.optedit{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.optrow-edit{display:flex;gap:6px;align-items:center}
+.optrow-edit input{flex:1;min-width:0;background:#fff;border:1.5px solid var(--sand);border-radius:10px;
+  padding:9px 10px;font:inherit;font-size:13px;outline:0}

@@ -974,6 +974,65 @@
     });
     f5.appendChild(seg); w.appendChild(f5);
 
+    /* ---------- خيارات الصنف (أحجام / إضافات) ---------- */
+    const fOpt = el('div', 'field');
+    fOpt.appendChild(el('label', '', 'خيارات الصنف (حجم / إضافات)'));
+    const optHost = el('div', 'optedit');
+    const optNote = el('p', '');
+    optNote.style.cssText = 'color:var(--muted);font-size:11.5px;line-height:1.7;margin:4px 2px 0';
+    const optAdd = el('button', 'btn sm', 'أضف خيار');
+    optAdd.style.cssText = 'background:var(--sand);color:var(--primary);font-weight:800;margin-top:8px';
+    let optOk = true;
+    const optRows = [];
+    const paintOpts = function () {
+      optHost.innerHTML = '';
+      if (!optRows.length) {
+        const e = el('p', '', 'مفيش خيارات. لو الصنف ليه أحجام (صغير/وسط/كبير) أو إضافات (لبن نباتي +10)، ضيفهم هنا.');
+        e.style.cssText = 'color:var(--muted);font-size:12px;margin:0 2px 4px;line-height:1.7';
+        optHost.appendChild(e);
+      }
+      optRows.forEach(function (r, i) {
+        const row = el('div', 'optrow-edit');
+        const g = el('input'); g.placeholder = 'المجموعة (الحجم)'; g.value = r.group;
+        g.oninput = function () { r.group = g.value; };
+        const n = el('input'); n.placeholder = 'الاسم (وسط)'; n.value = r.name;
+        n.oninput = function () { r.name = n.value; };
+        const d = el('input'); d.type = 'number'; d.step = '1'; d.placeholder = '+ سعر'; d.value = r.delta;
+        d.oninput = function () { r.delta = d.value; };
+        d.style.flex = '0 0 72px';
+        const m = el('button', 'mini', r.multi ? '✓' : '1');
+        m.title = r.multi ? 'إضافات (تختار أكتر من واحد)' : 'اختيار واحد بس';
+        m.style.cssText = 'flex:0 0 34px;' + (r.multi ? 'background:var(--accent);color:#fff' : '');
+        m.onclick = function () { r.multi = !r.multi; paintOpts(); };
+        const del = el('button', 'mini danger');
+        del.innerHTML = ICO.trash;
+        del.style.flex = '0 0 34px';
+        del.onclick = function () { optRows.splice(i, 1); paintOpts(); };
+        [g, n, d, m, del].forEach(function (x) { row.appendChild(x); });
+        optHost.appendChild(row);
+      });
+    };
+    optAdd.onclick = function () { optRows.push({ group: 'الحجم', name: '', delta: '', multi: false }); paintOpts(); };
+    fOpt.appendChild(optHost); fOpt.appendChild(optAdd); fOpt.appendChild(optNote);
+    w.appendChild(fOpt);
+
+    if (item && item.id) {
+      API.select('item_options', { select: '*', item_id: 'eq.' + item.id, order: 'sort.asc' })
+        .then(function (rows) {
+          (rows || []).forEach(function (o) {
+            optRows.push({ group: o.group_name || 'الحجم', name: o.name, delta: String(o.price_delta || 0), multi: !!o.multi });
+          });
+          paintOpts();
+          optNote.textContent = rows && rows.length ? 'العميل هيختار من الخيارات دي قبل ما يضيف للسلة.' : '';
+        })
+        .catch(function () {
+          optOk = false;
+          optAdd.disabled = true;
+          optNote.textContent = 'الخيارات محتاجة تشغيل db/08_item_options.sql في سوبابيز مرة واحدة. بعدها الأزرار دي هتشتغل.';
+        });
+    }
+    paintOpts();
+
     const rowA = el('div', 'row');
     rowA.appendChild(el('b', '', 'يظهر في «الأكثر طلبًا»'));
     rowA.appendChild(switchEl(!!d.featured, function (on) { d.featured = on; }));
@@ -1028,6 +1087,28 @@
             row = await write(used);
           } else {
             throw e1;
+          }
+        }
+        if (optOk) {
+          const iid = isNew ? (row && row.id) : item.id;
+          const keep = optRows.filter(function (r) { return String(r.name || '').trim(); });
+          if (iid) {
+            try {
+              await API.remove('item_options', { item_id: 'eq.' + iid });
+              if (keep.length) {
+                await API.insert('item_options', keep.map(function (r, i) {
+                  return {
+                    tenant_id: S.tenant.id, item_id: iid,
+                    group_name: String(r.group || '').trim() || 'الحجم',
+                    name: String(r.name).trim(),
+                    price_delta: Number(r.delta) || 0,
+                    sort: i, multi: !!r.multi
+                  };
+                }));
+              }
+            } catch (e) {
+              alert('الصنف اتحفظ، بس الخيارات مش اتحفظت: ' + ((e && e.message) || '') + '\nلو الرسالة بتقول الجدول مش موجود، شغّل db/08_item_options.sql مرة واحدة.');
+            }
           }
         }
         if (isNew) S.items.push(row);
