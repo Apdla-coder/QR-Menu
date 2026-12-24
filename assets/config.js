@@ -2,12 +2,12 @@ window.CFG = {
   url: 'https://xdiwdfbzcjnzgiafgweb.supabase.co',
   key: 'sb_publishable_5c7_hbriD37FSnECFk3xeA_d3BWM3Q3',
   bucket: 'menu',
-  build: 'saas-2026-12-24-n'
+  build: 'saas-2026-12-24-o'
 };
 
 /* اللينك الأساسي للمنيو: مكان واحد بس. أي لينك أو QR بيتولّد في أي صفحة بياخده من هنا.
    غيّر السطر ده بس لو الدومين اتغيّر — كل الأكواد القديمة المطبوعة تفضل شغالة على الدومين التاني. */
-window.CFG.base = 'https://taply-f29.pages.dev';
+window.CFG.base = 'https://taplymenu.pages.dev';
 
 window.CFG.menuBase = function () {
   return String(window.CFG.base || '').replace(/\/+$/, '') + '/menu.html';
