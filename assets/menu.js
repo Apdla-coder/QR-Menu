@@ -756,7 +756,7 @@
       $('q').addEventListener('input', function (e) {
         S.q = e.target.value; S.active = 'all'; renderChips(); renderFeatured(); renderList();
       });
-      if (tableCode) $('sub').textContent = (S.tenant.address ? S.tenant.address + ' · ' : '') + tableName();
+      if (tableCode) $('sub').textContent = (String(S.tenant.address || '').trim() ? String(S.tenant.address).trim() + ' · ' : '') + tableName();
     } catch (e) {
       console.error(e);
       if (!retried) { retried = true; setTimeout(function () { boot(); }, 900); return; }
