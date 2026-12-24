@@ -12,7 +12,7 @@
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="%23452449"/><text x="32" y="45" font-family="system-ui,sans-serif" font-size="36" font-weight="700" fill="%23F5C518" text-anchor="middle">T</text></svg>'>
 <link rel="stylesheet" href="assets/fonts/plex.css?v=5">
 <link rel="stylesheet" href="assets/style.css?v=11">
-<link rel="stylesheet" href="assets/landing.css?v=1">
+<link rel="stylesheet" href="assets/landing.css?v=2">
 </head>
 <body class="lp-body">
 
@@ -205,6 +205,29 @@
     </div>
   </section>
 
+  <!-- ===== try the menu ===== -->
+  <section class="lp-sec lp-try" id="try">
+    <div class="lp-wrap lp-try-in">
+      <div class="lp-try-txt">
+        <h2>جرّب المنيو بنفسك</h2>
+        <p>ده منيو حقيقي شغّال جوه الموبايل ده — افتح صنف، ضيفه للسلة، واطلب. نفس اللي عميلك هيشوفه بالظبط.</p>
+        <ul class="lp-try-list">
+          <li>صور وأسعار وأقسام زي منيو كافيهك</li>
+          <li>سلة وطلب من غير ما تسيب الصفحة</li>
+          <li>كل ترابيزة ليها كيو ار بيفتح نفس المنيو</li>
+        </ul>
+        <a class="lp-btn lp-btn-solid lp-btn-lg" href="login.html?mode=signup">اعمل منيو زي ده لكافيهك</a>
+      </div>
+      <div class="lp-phone-wrap">
+        <div class="lp-phone">
+          <span class="lp-notch"></span>
+          <iframe id="tryFrame" title="منيو تجريبي" loading="lazy" scrolling="yes" data-src="demo-menu.html"></iframe>
+        </div>
+        <span class="lp-phone-hint">اسحب جوه الشاشة ←</span>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== final cta ===== -->
   <section class="lp-final">
     <div class="lp-wrap">
@@ -230,5 +253,20 @@
   <div>منيو إلكتروني بكيو ار · حساب مستقل لكل كافيه · © ٢٠٢٦ Tably</div>
 </footer>
 
+<script>
+  (function () {
+    var f = document.getElementById('tryFrame');
+    if (!f) return;
+    var load = function () {
+      if (f.dataset.src && !f.src) f.src = f.dataset.src;
+    };
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { load(); io.disconnect(); } });
+      }, { rootMargin: '300px' });
+      io.observe(f);
+    } else { load(); }
+  })();
+</script>
 </body>
 </html>

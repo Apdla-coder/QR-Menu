@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>منيو تجريبي — Tably</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fonts/plex.css?v=5">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#2B1A2E;--muted:#6E5F71;--sand:#EFE4D2;--bg:#FBF6EC;--card:#fff;--primary:#452449;--accent:#F5C518;--red:#B3261E}
+body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;padding-bottom:96px}
+.dh{background:var(--primary);color:#fff;padding:14px 14px 12px}
+.dh b{font-size:17px}
+.dh span{display:block;font-size:11.5px;opacity:.75;margin-top:3px}
+.dh i{display:inline-block;background:var(--accent);color:#20180A;border-radius:99px;font-size:10.5px;font-weight:800;padding:2px 8px;font-style:normal;margin-top:7px}
+.dsearch{margin:10px 12px 0;background:#fff;border:1.5px solid var(--sand);border-radius:12px;padding:9px 12px;display:flex;gap:8px;align-items:center}
+.dsearch input{border:0;outline:0;flex:1;font:inherit;font-size:13px;background:none}
+.dchips{display:flex;gap:7px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.dchips::-webkit-scrollbar{display:none}
+.dchip{flex:0 0 auto;background:#fff;border:1.5px solid var(--sand);border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;color:var(--muted)}
+.dchip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 12px}
+.dcard{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.dcard img{width:100%;height:88px;object-fit:cover;display:block;background:var(--sand)}
+.dbody{padding:8px 9px 9px}
+.dbody h3{font-size:12.5px;font-weight:600;line-height:1.35;height:34px;overflow:hidden}
+.drow{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.drow b{font-size:12px;color:var(--primary)}
+.dadd{width:26px;height:26px;border-radius:9px;border:0;background:var(--primary);color:#fff;font-size:16px;line-height:1;font-weight:700}
+.dbar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;background:linear-gradient(transparent,rgba(251,246,236,.95) 30%)}
+.dbar button{width:100%;border:0;border-radius:14px;background:var(--primary);color:#fff;font:inherit;font-size:14px;font-weight:700;padding:13px;display:flex;align-items:center;justify-content:space-between}
+.dbar button.empty{background:#fff;color:var(--muted);border:1.5px solid var(--sand);justify-content:center}
+.dsheet{position:fixed;inset:0;background:rgba(20,8,24,.45);display:none;align-items:flex-end;z-index:20}
+.dsheet.on{display:flex}
+.dsheetIn{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:14px 14px 20px;max-height:80%;overflow:auto}
+.dsheetIn h2{font-size:16px;margin-bottom:10px}
+.dline{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #F2EBDF;font-size:13px}
+.dline span{color:var(--muted);font-size:12px}
+.dtot{display:flex;justify-content:space-between;font-weight:700;padding:12px 0 6px}
+.dgo{width:100%;border:0;border-radius:13px;background:var(--primary);color:#fff;font:inherit;font-weight:700;padding:13px;margin-top:6px}
+.ddone{text-align:center;padding:18px 6px 8px}
+.ddone b{display:block;font-size:17px;margin-bottom:6px}
+.ddone span{color:var(--muted);font-size:12.5px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="dh">
+  <b id="cafe">Smile Cafe</b>
+  <span>الاهرام شارع خدمة اجتماعية</span>
+  <i>منيو تجريبي · جرّب الطلب بنفسك</i>
+</div>
+<div class="dsearch">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E5F71" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+  <input id="q" placeholder="دوّر على صنف..." autocomplete="off">
+</div>
+<div class="dchips" id="chips"></div>
+<div class="dgrid" id="grid"></div>
+<div class="dbar"><button id="bar" class="empty">السلة فاضية — اضغط + على أي صنف</button></div>
+<div class="dsheet" id="sheet"><div class="dsheetIn" id="sheetIn"></div></div>
+<script>
+var DATA = {"cats": [{"id": "6c85dffe-1775-413e-802a-9d93fcb4368a", "name": "كافيين"}, {"id": "6e382bb8-a59f-400b-9df5-71d04e383334", "name": "شاي واعشاب"}, {"id": "879d40e7-0f47-40f5-91d4-fbd700f2137b", "name": "اسبريسو"}, {"id": "0eb1a0cd-268e-4bd7-bc6f-0bf992076150", "name": "فريشات"}, {"id": "1c44bb91-ccf3-41ad-8842-eaba6abba66d", "name": "ثلاجات"}, {"id": "c804ede2-44c2-4e3b-989c-5b9c42c033c9", "name": "ماركت"}, {"id": "4c6b2660-4cd2-4f7e-8b45-2e0a66a7a309", "name": "العاب"}, {"id": "1ed0052e-77f1-40c9-848d-87076f302bda", "name": "بن سمايل"}, {"id": "d337c806-378c-4499-8b51-978af99746bd", "name": "بحليب"}], "items": [{"id": "26040481-7004-45fb-9b73-37c9aadfd6b7", "n": "قهوة تركي S", "p": 30.0, "d": "ساده او محوج او غامق", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798044656270-gm9vc.jpeg", "c": "6c85dffe-1775-413e-802a-9d93fcb4368a", "f": true, "a": true}, {"id": "5a946f67-4037-474b-9357-074ab55b260b", "n": "قهوة بندق S", "p": 40.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046009205-r8mr4.png", "c": null, "f": true, "a": true}, {"id": "248d6687-d311-4d87-be0e-b7165a9eb25e", "n": "قهوة تركي D", "p": 45.0, "d": "ساده او غامق او محوج", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798044838445-6vnj5.jpeg", "c": "6c85dffe-1775-413e-802a-9d93fcb4368a", "f": false, "a": true}, {"id": "1f8f82e0-1f86-4c8c-ad5c-e87b3f45c106", "n": "نسكافيه بلاك S", "p": 25.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046535245-8j300.png", "c": "6c85dffe-1775-413e-802a-9d93fcb4368a", "f": false, "a": true}, {"id": "09e9600e-9123-4813-a47f-67c59eb36d26", "n": "قهوة بندق D", "p": 50.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046446985-86x6c.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "1b005c0f-a7b4-47b0-887d-82cfb719ba21", "n": "فرنساوي S", "p": 40.0, "d": "قهوة فرنسية بالحليب", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798045291574-w317g.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": true, "a": true}, {"id": "579360e2-e2c6-46d8-8d46-b763fd7c2826", "n": "نسكافيه بلاك D", "p": 40.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046555410-987pe.png", "c": "6c85dffe-1775-413e-802a-9d93fcb4368a", "f": false, "a": true}, {"id": "8abea804-e397-404a-aeb5-dc6b2f836a29", "n": "نسكافيه حليب S", "p": 40.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046641358-sp6th.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "907095e6-8fa0-4f8c-bafb-37686dca4264", "n": "فرنساوي D", "p": 55.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046372358-uahzj.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "7cf8a7b5-a78d-4813-b418-8a7b305dd1c8", "n": "نسكافيه حليب D", "p": 55.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046716907-k0z35.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "bcbb650b-acfb-40ee-aca0-b5aff3955a98", "n": "كوفي ميكس ساده S", "p": 25.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798046837486-htine.png", "c": "6c85dffe-1775-413e-802a-9d93fcb4368a", "f": false, "a": true}, {"id": "5dda1167-2ca6-4a41-ae64-66547400af49", "n": "كوفي ميكس ساده D", "p": 40.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798047001727-tfh2p.png", "c": "6c85dffe-1775-413e-802a-9d93fcb4368a", "f": false, "a": true}, {"id": "5a09cb43-eb57-4e56-936d-bd5c12633b3a", "n": "كوفي ميكس بحليب S", "p": 40.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798047081811-5s7z0.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "0d0217e5-610b-4063-a2b4-f80c424b6143", "n": "كوفي ميكس بحليب D", "p": 55.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798047113638-1ns22.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "fe883db6-191c-4a0b-955e-049d23e004e2", "n": "هوت شوكليت S", "p": 40.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798047385762-puvx9.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": true, "a": true}, {"id": "7679af46-0f23-4277-bc78-53bfda950cc0", "n": "هوت شوكليت D", "p": 60.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798047422828-al4dc.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "7d735089-7b9b-44e0-8e25-fd50b118ed50", "n": "هوت اوريو", "p": 55.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798047514820-oq6jy.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}, {"id": "8c1b63b7-9d98-424a-ab2b-12df0f1fc8ab", "n": "هوت مارشميلو", "p": 55.0, "d": "", "img": "https://xdiwdfbzcjnzgiafgweb.supabase.co/storage/v1/object/public/menu/e1ba1488-6fef-4839-9e57-9d332a8f9de0/1798047616342-5baxv.png", "c": "d337c806-378c-4499-8b51-978af99746bd", "f": false, "a": true}]};
+var S = { cat: 'all', q: '', cart: {} };
+function $(id){return document.getElementById(id);}
+function money(v){return (Math.round(v*100)/100)+' ج.م';}
+function paintChips(){
+  var box=$('chips'); box.innerHTML='';
+  var all=document.createElement('button'); all.className='dchip'+(S.cat==='all'?' on':''); all.textContent='الكل';
+  all.onclick=function(){S.cat='all';paintChips();paintGrid();}; box.appendChild(all);
+  DATA.cats.forEach(function(c){
+    var b=document.createElement('button'); b.className='dchip'+(S.cat===c.id?' on':''); b.textContent=c.name;
+    b.onclick=function(){S.cat=c.id;paintChips();paintGrid();}; box.appendChild(b);
+  });
+}
+function list(){
+  var q=S.q.trim();
+  return DATA.items.filter(function(i){
+    if(S.cat!=='all'&&i.c!==S.cat) return false;
+    if(q&&(i.n+' '+(i.d||'')).indexOf(q)===-1) return false;
+    return true;
+  });
+}
+function paintGrid(){
+  var g=$('grid'); g.innerHTML='';
+  var items=list();
+  if(!items.length){ g.innerHTML='<p style="grid-column:1/-1;text-align:center;color:#6E5F71;font-size:13px;padding:24px 0">مفيش صنف بالاسم ده</p>'; return; }
+  items.forEach(function(i){
+    var c=document.createElement('div'); c.className='dcard';
+    var im=document.createElement('img'); im.loading='lazy'; im.alt=i.n; im.src=i.img; c.appendChild(im);
+    var b=document.createElement('div'); b.className='dbody';
+    var h=document.createElement('h3'); h.textContent=i.n; b.appendChild(h);
+    var r=document.createElement('div'); r.className='drow';
+    var p=document.createElement('b'); p.textContent=money(i.p); r.appendChild(p);
+    var add=document.createElement('button'); add.className='dadd'; add.textContent='+';
+    add.setAttribute('aria-label','أضف '+i.n);
+    add.onclick=function(ev){ ev.stopPropagation(); S.cart[i.id]=(S.cart[i.id]||0)+1; paintBar(); };
+    r.appendChild(add); b.appendChild(r); c.appendChild(b);
+    c.onclick=function(){ S.cart[i.id]=(S.cart[i.id]||0)+1; paintBar(); };
+    g.appendChild(c);
+  });
+}
+function total(){ var t=0; DATA.items.forEach(function(i){ if(S.cart[i.id]) t+=i.p*S.cart[i.id]; }); return t; }
+function count(){ var n=0; for(var k in S.cart) n+=S.cart[k]; return n; }
+function paintBar(){
+  var b=$('bar'), n=count();
+  b.className = n?'':'empty';
+  b.textContent = n? ('السلة · '+n+' صنف — '+money(total())+'  ← اعرض السلة') : 'السلة فاضية — اضغط + على أي صنف';
+  b.onclick = n? openCart : null;
+}
+function openCart(){
+  var s=$('sheet'), box=$('sheetIn'); box.innerHTML='';
+  var h=document.createElement('h2'); h.textContent='السلة'; box.appendChild(h);
+  DATA.items.forEach(function(i){
+    if(!S.cart[i.id]) return;
+    var d=document.createElement('div'); d.className='dline';
+    var l=document.createElement('div');
+    var nm=document.createElement('div'); nm.textContent=i.n+' × '+S.cart[i.id]; l.appendChild(nm);
+    d.appendChild(l);
+    var p=document.createElement('b'); p.textContent=money(i.p*S.cart[i.id]); d.appendChild(p);
+    box.appendChild(d);
+  });
+  var t=document.createElement('div'); t.className='dtot';
+  t.appendChild(document.createTextNode('الإجمالي'));
+  var tb=document.createElement('b'); tb.textContent=money(total()); t.appendChild(tb); box.appendChild(t);
+  var go=document.createElement('button'); go.className='dgo'; go.textContent='تأكيد الطلب · '+money(total());
+  go.onclick=function(){ done(); }; box.appendChild(go);
+  s.classList.add('on');
+  s.onclick=function(e){ if(e.target===s) s.classList.remove('on'); };
+}
+function done(){
+  var box=$('sheetIn'); box.innerHTML='';
+  var w=document.createElement('div'); w.className='ddone';
+  var b=document.createElement('b'); b.textContent='طلبك وصل للكافيه 🎉'; w.appendChild(b);
+  var sp=document.createElement('span'); sp.textContent='ده منيو تجريبي — الطلب الحقيقي بيوصل لصاحب الكافيه على تابلي، والعميل يتابع حالته من المنيو.'; w.appendChild(sp);
+  box.appendChild(w);
+  var c=document.createElement('button'); c.className='dgo'; c.textContent='تمام، رجّعني للمنيو';
+  c.onclick=function(){ $('sheet').classList.remove('on'); S.cart={}; paintBar(); }; box.appendChild(c);
+}
+$('q').oninput=function(e){ S.q=e.target.value; paintGrid(); };
+paintChips(); paintGrid(); paintBar();
+</script>
+</body>
+</html>
