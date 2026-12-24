@@ -961,6 +961,33 @@
     dIn.oninput = function () { d.description = dIn.value; };
     f4.appendChild(dIn); w.appendChild(f4);
 
+    /* حساسية وسعرات ومعرض صور */
+    const fA = el('div', 'field');
+    fA.appendChild(el('label', '', 'حساسية وسعرات (اختياري)'));
+    const alIn = el('input');
+    alIn.placeholder = 'جلوتين، ألبان، مكسرات';
+    alIn.value = Array.isArray(d.allergens) ? d.allergens.join('، ') : '';
+    alIn.oninput = function () { d.allergens = alIn.value.split(/[،,]/).map(function (x) { return x.trim(); }).filter(Boolean); };
+    fA.appendChild(alIn);
+    const calIn = el('input');
+    calIn.type = 'number'; calIn.placeholder = 'سعرات (مثال 180)'; calIn.value = d.calories || '';
+    calIn.oninput = function () { d.calories = calIn.value; };
+    calIn.style.marginTop = '8px';
+    fA.appendChild(calIn);
+    w.appendChild(fA);
+
+    const fG = el('div', 'field');
+    fG.appendChild(el('label', '', 'صور زيادة للصنف (لينك في كل سطر)'));
+    const galIn = el('textarea');
+    galIn.placeholder = 'https://…\nhttps://…';
+    galIn.dir = 'ltr';
+    galIn.value = Array.isArray(d.gallery) ? d.gallery.join('\n') : '';
+    galIn.oninput = function () {
+      d.gallery = galIn.value.split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return /^https?:\/\//i.test(x); });
+    };
+    fG.appendChild(galIn);
+    w.appendChild(fG);
+
     const f5 = el('div', 'field'); f5.appendChild(el('label', '', 'الشارة'));
     const seg = el('div', 'seg');
     ['', 'الأكثر طلبًا', 'جديد', 'عرض'].forEach(function (b) {
@@ -1057,7 +1084,10 @@
         featured: !!d.featured,
         available: d.available !== false,
         image_url: d.image_url || null,
-        unit: d.unit === 'kg' ? 'kg' : 'piece'
+        unit: d.unit === 'kg' ? 'kg' : 'piece',
+        allergens: Array.isArray(d.allergens) ? d.allergens : [],
+        calories: d.calories === '' || d.calories === null ? null : Number(d.calories),
+        gallery: Array.isArray(d.gallery) ? d.gallery : []
       };
       save.disabled = true;
       const write = async function (p) {

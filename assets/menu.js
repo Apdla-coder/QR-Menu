@@ -122,6 +122,29 @@
       d.style.cssText = 'color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 10px';
       wrap.appendChild(d);
     }
+    /* حساسية وسعرات */
+    const tags = [];
+    if (Array.isArray(item.allergens)) item.allergens.forEach(function (a) { if (a) tags.push(String(a)); });
+    if (item.calories) tags.push(item.calories + ' كالوري');
+    if (tags.length) {
+      const row = el('div', 'itags');
+      tags.forEach(function (t) { row.appendChild(el('span', 'itag', t)); });
+      wrap.appendChild(row);
+    }
+
+    /* معرض صور الصنف */
+    if (Array.isArray(item.gallery) && item.gallery.length) {
+      const g = el('div', 'igallery');
+      item.gallery.forEach(function (u) {
+        const b = el('button', 'igshot');
+        const im = el('img'); im.src = u; im.alt = item.name; im.loading = 'lazy';
+        b.appendChild(im);
+        b.onclick = function (ev) { ev.stopPropagation(); openPhoto(u, item.name); };
+        g.appendChild(b);
+      });
+      wrap.appendChild(g);
+    }
+
     wrap.appendChild(el('div', 'sep'));
 
     if (S.tenant.ordering_enabled !== false) {
@@ -281,6 +304,47 @@
     openSheet(wrap);
   }
 
+  function openPhoto(url, title) {
+    const wrap = el('div', '');
+    wrap.appendChild(sheetHead(title || ''));
+    const im = el('img');
+    im.src = url; im.alt = title || '';
+    im.style.cssText = 'width:100%;border-radius:16px;display:block';
+    wrap.appendChild(im);
+    openSheet(wrap);
+  }
+
+  /* ---------- كود الخصم ---------- */
+  async function findOffer(code) {
+    const c = String(code || '').trim();
+    if (!c) return null;
+    try {
+      const rows = await API.selectPublic('offers', {
+        select: '*', tenant_id: 'eq.' + S.tenant.id, code: 'ilike.' + c, limit: 1
+      });
+      const o = (rows || [])[0];
+      if (!o || o.is_active === false) return null;
+      const now = Date.now();
+      if (o.starts_at && new Date(o.starts_at).getTime() > now) return null;
+      if (o.ends_at && new Date(o.ends_at).getTime() < now) return null;
+      if (!Number(o.discount_percent)) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function discountFor(o) {
+    if (!o) return 0;
+    const ids = Array.isArray(o.applies_to) ? o.applies_to : [];
+    let base = 0;
+    S.items.forEach(function (i) {
+      if (!S.cart[i.id]) return;
+      if (ids.length && ids.indexOf(i.id) === -1) return;
+      base += (Number(i.price) + optExtra(i.id)) * S.cart[i.id];
+    });
+    if (Number(o.min_total) && cartTotal() < Number(o.min_total)) return -1;
+    const d = Math.round(base * Number(o.discount_percent) / 100 * 100) / 100;
+    return Math.min(d, cartTotal());
+  }
+
   /* ---------- cart sheet ---------- */
   function openCart() {
     const wrap = el('div', '');
@@ -344,11 +408,48 @@
       wrap.appendChild(el('div', 'sep'));
     });
     if (lines.length) {
+      const off = S.offer;
+      const disc = discountFor(off);
       const tot = el('div', 'row');
-      tot.appendChild(el('b', '', 'الإجمالي'));
-      const b = el('b', 'price', money(cartTotal())); b.style.fontSize = '18px';
+      tot.appendChild(el('b', '', disc > 0 ? 'الإجمالي بعد الخصم' : 'الإجمالي'));
+      const b = el('b', 'price', money(Math.max(0, cartTotal() - (disc > 0 ? disc : 0))));
+      b.style.fontSize = '18px';
       tot.appendChild(b);
       wrap.appendChild(tot);
+      if (disc > 0) {
+        const dl = el('div', 'orow');
+        dl.appendChild(el('span', '', 'خصم ' + off.title));
+        dl.appendChild(el('b', '', '− ' + money(disc)));
+        wrap.appendChild(dl);
+      }
+
+      /* كود الخصم — بيظهر بس لو الكافيه عمل كود فعلاً */
+      const hasCodes = (S.offers || []).some(function (o) { return o && o.code; });
+      const of = el('div', 'ofield');
+      if (!hasCodes && !S.offer) of.style.display = 'none';
+      const oi = el('input');
+      oi.placeholder = 'كود خصم؟ اكتبه هنا';
+      oi.value = off ? (off.code || '') : '';
+      const ob = el('button', 'btn sm', off ? 'شيل' : 'طبّق');
+      ob.style.cssText = 'background:var(--sand);color:var(--primary);font-weight:800;white-space:nowrap';
+      const omsg = el('p', 'omsg', '');
+      ob.onclick = async function () {
+        if (S.offer) { S.offer = null; openCart(); return; }
+        const code = oi.value.trim();
+        if (!code) { oi.focus(); return; }
+        ob.disabled = true; ob.textContent = '...';
+        const found = await findOffer(code);
+        ob.disabled = false; ob.textContent = 'طبّق';
+        if (!found) { omsg.textContent = 'الكود مش صح أو العرض خلص.'; return; }
+        const d = discountFor(found);
+        if (d < 0) { omsg.textContent = 'العرض محتاج طلب بـ' + money(found.min_total) + ' على الأقل.'; return; }
+        if (d <= 0) { omsg.textContent = 'العرض ده مش على الأصناف اللي في سلتك.'; return; }
+        S.offer = found;
+        openCart();
+      };
+      of.appendChild(oi); of.appendChild(ob);
+      wrap.appendChild(of);
+      wrap.appendChild(omsg);
 
       upsellBlock(wrap, lines);
 
@@ -378,9 +479,11 @@
               return { id: id, qty: S.cart[id], opts: o && o.names ? o.names : [] };
             });
             const r = await API.rpcPublic('place_order', {
-              p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null
+              p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null,
+              p_offer: (S.offer && S.offer.code) ? S.offer.code : null
             });
             saveLastOrder(lines);
+            S.offer = null;
             if (r && r.number) { setTrack(r.number); showTrackPill(); }
             S.cart = {}; saveCart(); renderBar();
             orderDone(r);
