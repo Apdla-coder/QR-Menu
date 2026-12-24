@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17121A">
+<title>شاشة المطبخ — Tably</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fonts/plex.css?v=5">
+<link rel="stylesheet" href="assets/kitchen.css?v=1">
+</head>
+<body>
+
+<section id="auth" class="k-auth hide">
+  <div class="k-card">
+    <div class="k-brand">Tably</div>
+    <h1>شاشة المطبخ</h1>
+    <p class="k-muted">ادخل بحساب صاحب الكافيه، أو بحساب من فريق المطبخ.</p>
+    <div id="authMsg"></div>
+    <label>الإيميل أو رقم الموبايل</label>
+    <input id="email" type="text" inputmode="email" autocomplete="username" dir="ltr" placeholder="01012345678">
+    <label>الباسورد</label>
+    <input id="password" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••">
+    <button class="k-btn k-primary" id="doLogin">دخول</button>
+  </div>
+</section>
+
+<section id="app" class="hide">
+  <header class="k-head">
+    <div class="k-id">
+      <span class="k-dot" id="live"></span>
+      <div>
+        <b id="tname">المطبخ</b>
+        <span id="tmeta">—</span>
+      </div>
+    </div>
+    <div class="k-counts" id="counts"></div>
+    <div class="k-tools">
+      <button class="k-ico" id="soundBtn" title="صوت الطلبات" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+      <button class="k-ico" id="fullBtn" title="شاشة كاملة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+      <button class="k-ico" id="outBtn" title="خروج">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="k-filter" id="filter">
+    <button data-f="open" class="on">الشغال</button>
+    <button data-f="new">جديد</button>
+    <button data-f="preparing">بيتحضّر</button>
+    <button data-f="ready">جاهز</button>
+    <button data-f="done">اتسلّم النهاردة</button>
+  </div>
+
+  <main class="k-grid" id="grid"></main>
+  <p class="k-empty hide" id="empty">مفيش طلبات دلوقتي. الشاشة هتحدّث لوحدها.</p>
+</section>
+
+<div class="k-toast" id="toast"></div>
+<script src="assets/config.js?v=13"></script>
+<script src="assets/api.js?v=6"></script>
+<script src="assets/kitchen.js?v=1"></script>
+</body>
+</html>

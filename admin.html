@@ -6,7 +6,7 @@
 <meta name="theme-color" id="tcolor" content="#452449">
 <title>لوحة التحكم</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=12">
 </head>
 <body>
 
@@ -41,6 +41,9 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button class="ibtn" id="openKitchen" aria-label="شاشة المطبخ" title="شاشة المطبخ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v7a3 3 0 0 0 6 0V3"/><path d="M7 3v18"/><path d="M17 3c-1.7 1-2.5 2.8-2.5 5.5 0 2 .8 3 2.5 3.5v9"/></svg>
+        </button>
         <button class="ibtn" id="openMenu" aria-label="افتح المنيو">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
         </button>
@@ -78,6 +81,8 @@
   </div>
 </section>
 
+<div class="receipt-wrap hide" id="receiptWrap"><div id="receiptBox" class="receipt"></div></div>
+
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-in" id="sheetIn"></div></div>
 
@@ -87,6 +92,6 @@
 <script src="assets/imgpick.js?v=1"></script>
 <script src="assets/qrcode.js?v=6"></script>
 <script src="assets/qr.js?v=1"></script>
-<script src="assets/admin.js?v=15"></script>
+<script src="assets/admin.js?v=16"></script>
 </body>
 </html>
