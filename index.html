@@ -12,7 +12,7 @@
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="%23452449"/><text x="32" y="45" font-family="system-ui,sans-serif" font-size="36" font-weight="700" fill="%23F5C518" text-anchor="middle">T</text></svg>'>
 <link rel="stylesheet" href="assets/fonts/plex.css?v=5">
 <link rel="stylesheet" href="assets/style.css?v=11">
-<link rel="stylesheet" href="assets/landing.css?v=2">
+<link rel="stylesheet" href="assets/landing.css?v=3">
 </head>
 <body class="lp-body">
 
@@ -33,45 +33,34 @@
 
 <main>
 
-  <!-- ===== hero ===== -->
+  <!-- ===== hero + try-it ===== -->
   <section class="lp-hero">
-    <div class="lp-wrap">
-      <span class="lp-tag"><i></i> منيو الكافيه بكيو ار · من غير تطبيق</span>
+    <div class="lp-wrap lp-hero-in">
+      <div class="lp-hero-txt">
+        <span class="lp-tag"><i></i> منيو الكافيه بكيو ار · من غير تطبيق</span>
 
-      <h1>منيو كافيهك على الترابيزة، <em>جاهز في دقيقة.</em></h1>
-      <p class="lp-lead">تابلّي منيو إلكتروني بكيو ار لكل ترابيزة: العميل بيمسح، المنيو بيفتح، والطلب بيوصلك. حساب مستقل لكل كافيه، وكل حاجة تتظبط من الموبايل.</p>
+        <h1>منيو كافيهك على الترابيزة، <em>جاهز في دقيقة.</em></h1>
+        <p class="lp-lead">تابلّي منيو إلكتروني بكيو ار لكل ترابيزة: العميل بيمسح، المنيو بيفتح، والطلب بيوصلك. حساب مستقل لكل كافيه، وكل حاجة تتظبط من الموبايل.</p>
 
-      <div class="lp-hero-cta">
-        <a class="lp-btn lp-btn-solid lp-btn-lg" href="login.html?mode=signup">اعمل حساب كافيهك مجانًا</a>
-        <a class="lp-btn lp-btn-demo lp-btn-lg" href="demo.html">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16M4 12h16M4 18.5h10"/></svg>
-          شوف منيو تجريبي
-        </a>
-      </div>
-      <p class="lp-micro">١٤ يوم مجانًا · من غير كارت · إلغاء في أي وقت · <a href="login.html">عندي حساب؟ دخول</a></p>
-
-      <div class="lp-mock" aria-hidden="true">
-        <div class="lp-phone">
-          <div class="lp-phone-top">
-            <span class="lp-phone-cafe">كافيه سمايل</span>
-            <span class="lp-phone-table">ترابيزة ٣</span>
-          </div>
-          <div class="lp-phone-search">ابحث في المنيو…</div>
-          <div class="lp-phone-chips"><i class="on">الكل</i><i>ساخنة</i><i>باردة</i><i>حلويات</i></div>
-          <div class="lp-item">
-            <img src="demo/cappuccino.jpg" alt="">
-            <div><b>كابتشينو</b><small>حليب مبخّر وقهوة</small></div>
-            <span>45 ج.م</span>
-          </div>
-          <div class="lp-item">
-            <img src="demo/brownie.jpg" alt="">
-            <div><b>براوني</b><small>شوكولاتة دافئة</small></div>
-            <span>50 ج.م</span>
-          </div>
-          <div class="lp-phone-cart"><span>٢ أصناف · ٩٥ ج.م</span><b>اعرض السلة</b></div>
+        <div class="lp-hero-cta">
+          <a class="lp-btn lp-btn-solid lp-btn-lg" href="login.html?mode=signup">اعمل حساب كافيهك مجانًا</a>
+          <a class="lp-btn lp-btn-demo lp-btn-lg" href="demo.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16M4 12h16M4 18.5h10"/></svg>
+            شوف منيو تجريبي
+          </a>
         </div>
-        <span class="lp-badge lp-badge-1">طلب جديد · ترابيزة ٣</span>
-        <span class="lp-badge lp-badge-2">كيو ار لكل ترابيزة</span>
+        <p class="lp-micro">١٤ يوم مجانًا · من غير كارت · إلغاء في أي وقت · <a href="login.html">عندي حساب؟ دخول</a></p>
+      </div>
+
+      <div class="lp-hero-demo">
+        <span class="lp-demo-lbl"><i></i> جرّب المنيو بنفسك</span>
+        <div class="lp-phone-wrap">
+          <div class="lp-phone">
+            <span class="lp-notch"></span>
+            <iframe id="tryFrame" title="منيو تجريبي" loading="lazy" scrolling="yes" data-src="demo-menu.html"></iframe>
+          </div>
+          <span class="lp-phone-hint">ده منيو حقيقي شغّال — اسحب جوه الشاشة ←</span>
+        </div>
       </div>
     </div>
   </section>
@@ -201,29 +190,6 @@
         <div class="lp-sw"><i style="background:#6E2A46"><u style="background:#F5A8BE"></u></i><span>وردي</span></div>
         <div class="lp-sw"><i style="background:#26262B"><u style="background:#D9C9A3"></u></i><span>فحمي</span></div>
         <div class="lp-sw lp-sw-custom"><i></i><span>لونك انت</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== try the menu ===== -->
-  <section class="lp-sec lp-try" id="try">
-    <div class="lp-wrap lp-try-in">
-      <div class="lp-try-txt">
-        <h2>جرّب المنيو بنفسك</h2>
-        <p>ده منيو حقيقي شغّال جوه الموبايل ده — افتح صنف، ضيفه للسلة، واطلب. نفس اللي عميلك هيشوفه بالظبط.</p>
-        <ul class="lp-try-list">
-          <li>صور وأسعار وأقسام زي منيو كافيهك</li>
-          <li>سلة وطلب من غير ما تسيب الصفحة</li>
-          <li>كل ترابيزة ليها كيو ار بيفتح نفس المنيو</li>
-        </ul>
-        <a class="lp-btn lp-btn-solid lp-btn-lg" href="login.html?mode=signup">اعمل منيو زي ده لكافيهك</a>
-      </div>
-      <div class="lp-phone-wrap">
-        <div class="lp-phone">
-          <span class="lp-notch"></span>
-          <iframe id="tryFrame" title="منيو تجريبي" loading="lazy" scrolling="yes" data-src="demo-menu.html"></iframe>
-        </div>
-        <span class="lp-phone-hint">اسحب جوه الشاشة ←</span>
       </div>
     </div>
   </section>

@@ -316,3 +316,20 @@
   .lp-try-txt h2{font-size:26px}
   .lp-phone{width:290px;height:590px}
 }
+
+/* ---------- hero + live try-it at the top ---------- */
+.lp-hero-in{display:grid;grid-template-columns:1.02fr .98fr;gap:44px;align-items:center;text-align:right}
+.lp-hero-txt h1{margin:18px 0 14px;max-width:none}
+.lp-hero-txt .lp-lead{margin:0 0 24px;max-width:none}
+.lp-hero-txt .lp-hero-cta{justify-content:flex-start}
+.lp-hero-demo{display:flex;flex-direction:column;align-items:center;gap:14px}
+.lp-demo-lbl{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;
+  background:#2B1A2E;color:#fff;font-size:12px;font-weight:700;box-shadow:0 14px 26px -18px rgba(43,26,46,.9)}
+.lp-demo-lbl i{width:7px;height:7px;border-radius:50%;background:#7CFFB2;display:block}
+@media (max-width:960px){
+  .lp-hero-in{grid-template-columns:1fr;gap:26px;text-align:center}
+  .lp-hero-txt h1{margin:18px auto 14px}
+  .lp-hero-txt .lp-lead{margin:0 auto 22px}
+  .lp-hero-txt .lp-hero-cta{justify-content:center}
+  .lp-hero-demo{margin-top:4px}
+}

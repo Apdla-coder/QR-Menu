@@ -1016,6 +1016,22 @@
     }
     inner.appendChild(btns);
 
+    /* QR على الغلاف: كود الترابيزة لو الصفحة اتفتحت بـ?t=، وإلا كود المنيو العام */
+    const wantQr = S.tenant.cover_qr === true || params.get('qr') === '1';
+    if (wantQr && window.QRLIB) {
+      try {
+        const target = (window.CFG && CFG.menuUrl) ? CFG.menuUrl(slug, tableCode)
+          : new URL('menu.html' + location.search, location.href).toString();
+        const box = el('div', 'coverQr');
+        const img = el('img');
+        img.alt = tableCode ? 'كود الترابيزة' : 'كود المنيو';
+        img.src = QRLIB.dataUrl(target, 5, 2);
+        box.appendChild(img);
+        box.appendChild(el('span', '', tableCode ? 'امسح كود الترابيزة' : 'امسح كود المنيو'));
+        inner.appendChild(box);
+      } catch (e) { }
+    }
+
     const soc = [];
     if (S.tenant.social_instagram) soc.push(['انستجرام', S.tenant.social_instagram, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>']);
     if (S.tenant.social_facebook) soc.push(['فيسبوك', S.tenant.social_facebook, '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-2.9h-2.8V9.3c0-.8.2-1.4 1.5-1.4h1.4V5.3c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.1H8v2.9h2.5V21z"/></svg>']);

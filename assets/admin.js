@@ -1446,6 +1446,7 @@
       name: S.tenant.name || '',
       langs: Array.isArray(S.tenant.menu_langs) ? S.tenant.menu_langs.slice() : ['ar'],
       cover_enabled: S.tenant.cover_enabled === true,
+      cover_qr: S.tenant.cover_qr === true,
       cover_photo: S.tenant.cover_photo || '',
       tagline: S.tenant.tagline || '',
       is_open: S.tenant.is_open !== false,
@@ -1553,6 +1554,14 @@
     bpNote.style.cssText = 'color:var(--muted);font-size:11.5px;margin:4px 2px 0';
     bp.appendChild(bpNote);
     view.appendChild(bp);
+
+    const qrRow = el('div', 'row');
+    qrRow.appendChild(el('b', '', 'QR على الغلاف'));
+    qrRow.appendChild(switchEl(S.draft.cover_qr, function (on) { S.draft.cover_qr = on; }));
+    view.appendChild(qrRow);
+    const qrHint = el('p', '', 'بيحط كود QR صغير تحت أزرار الغلاف — كود الترابيزة لو العميل دخل بكود الترابيزة، وإلا كود المنيو العام. نفس مولّد الأكواد بتاع تبويب الترابيزات.');
+    qrHint.style.cssText = 'color:var(--muted);font-size:11.5px;margin:2px 2px 12px;line-height:1.7';
+    view.appendChild(qrHint);
 
     const tg = el('div', 'field');
     tg.appendChild(el('label', '', 'جملة قصيرة تحت الاسم'));
@@ -1747,6 +1756,7 @@
         name: (S.draft.name || '').trim() || S.tenant.name,
         menu_langs: (S.draft.langs && S.draft.langs.length) ? S.draft.langs : ['ar'],
         cover_enabled: !!S.draft.cover_enabled,
+        cover_qr: !!S.draft.cover_qr,
         cover_photo: S.draft.cover_photo || null,
         tagline: (S.draft.tagline || '').trim() || null,
         is_open: S.draft.is_open !== false,
@@ -1769,7 +1779,7 @@
           const m = (e1 && e1.message) || '';
           if (/menu_langs|cover_|tagline|is_open|social_/i.test(m)) {
             const p2 = Object.assign({}, patch);
-            ['menu_langs', 'cover_enabled', 'cover_photo', 'tagline', 'is_open', 'social_instagram', 'social_facebook', 'social_tiktok'].forEach(function (k) { delete p2[k]; });
+            ['menu_langs', 'cover_enabled', 'cover_qr', 'cover_photo', 'tagline', 'is_open', 'social_instagram', 'social_facebook', 'social_tiktok'].forEach(function (k) { delete p2[k]; });
             await API.update('tenants', { id: 'eq.' + S.tenant.id }, p2);
             alert('اتحفظ. الغلاف والبانر محتاجين ملف db/12_menu_cover.sql يتشغّل الأول عشان يشتغلوا.');
           } else { throw e1; }
