@@ -899,6 +899,148 @@
     });
   }
 
+  /* ---------- بانر الهيدر ---------- */
+  function bannerPhoto() {
+    if (S.tenant.cover_photo) return S.tenant.cover_photo;
+    const first = (S.items || []).filter(function (i) { return i.image_url; })[0];
+    return first ? first.image_url : '';
+  }
+  function buildBanner() {
+    const photo = bannerPhoto();
+    const hdr = document.querySelector('.mhdr');
+    if (!hdr) return;
+    if (photo) {
+      hdr.classList.add('banner');
+      hdr.style.setProperty('--banner', 'url("' + photo + '")');
+    }
+    const isOpen = S.tenant.is_open !== false;
+
+    /* الحالة مفتوح/مقفول */
+    if (!document.getElementById('openPill')) {
+      const pill = el('div', 'openpill' + (isOpen ? '' : ' closed'));
+      pill.id = 'openPill';
+      pill.appendChild(el('i'));
+      pill.appendChild(el('span', '', isOpen ? 'مفتوح' : 'مقفول'));
+      hdr.appendChild(pill);
+    }
+
+    /* أزرار عايمة: بحث + الرئيسية (اللغة والمشاركة موجودين) */
+    const tools = document.querySelector('.mtop');
+    if (tools && !document.getElementById('searchTop')) {
+      const sb = el('button', 'mtoolbtn');
+      sb.id = 'searchTop';
+      sb.setAttribute('aria-label', 'بحث');
+      sb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+      sb.onclick = function () {
+        const st = $('sticky');
+        if (st) window.scrollTo({ top: st.offsetTop - 6, behavior: 'smooth' });
+        setTimeout(function () { const q = $('q'); if (q) q.focus(); }, 350);
+      };
+      const hb = el('button', 'mtoolbtn');
+      hb.id = 'homeTop';
+      hb.setAttribute('aria-label', 'أول المنيو');
+      hb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>';
+      hb.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      tools.insertBefore(sb, tools.firstChild);
+      tools.insertBefore(hb, tools.firstChild);
+    }
+
+    /* اسم الكافيه + المنيو + اللوجو تحت البانر */
+    if (!document.getElementById('bannerMeta')) {
+      const meta = el('div', 'bmeta');
+      meta.id = 'bannerMeta';
+      const txt = el('div', 'bmetaTxt');
+      txt.appendChild(el('span', 'bmetaLbl', 'المنيو'));
+      txt.appendChild(el('b', 'bmetaName', S.tenant.name || ''));
+      meta.appendChild(txt);
+      const lg = el('div', 'bmetaLogo');
+      if (S.tenant.logo_url) {
+        const im = el('img'); im.src = S.tenant.logo_url; im.alt = S.tenant.name || '';
+        lg.appendChild(im);
+      } else {
+        lg.appendChild(el('span', '', (S.tenant.name || '?').trim().charAt(0)));
+      }
+      meta.appendChild(lg);
+      hdr.appendChild(meta);
+    }
+  }
+
+  /* ---------- غلاف المنيو ---------- */
+  function buildCover() {
+    const forced = params.get('cover') === '1';
+    if (!S.tenant.cover_enabled && !forced) return;
+    if (document.getElementById('cover')) return;
+    const photo = bannerPhoto();
+    const cv = el('div', 'cover');
+    cv.id = 'cover';
+    if (photo) cv.style.setProperty('--photo', 'url("' + photo + '")');
+    const inner = el('div', 'coverIn');
+
+    const lg = el('div', 'coverLogo');
+    if (S.tenant.logo_url) {
+      const im = el('img'); im.src = S.tenant.logo_url; im.alt = S.tenant.name || '';
+      lg.appendChild(im);
+    } else {
+      lg.appendChild(el('span', '', (S.tenant.name || '?').trim().charAt(0)));
+    }
+    inner.appendChild(lg);
+    inner.appendChild(el('h1', 'coverName', S.tenant.name || ''));
+    if (S.tenant.tagline) inner.appendChild(el('p', 'coverTag', S.tenant.tagline));
+    inner.appendChild(el('div', 'coverHr'));
+
+    const btns = el('div', 'coverBtns');
+    const go = el('button', 'cbtn cbtnMain');
+    go.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>المنيو</span>';
+    go.onclick = function () {
+      cv.classList.add('off');
+      setTimeout(function () { cv.remove(); }, 380);
+      document.body.style.overflow = '';
+    };
+    btns.appendChild(go);
+
+    const wa = (S.tenant.whatsapp || '').replace(/[^\d]/g, '');
+    const mode = S.tenant.ordering_enabled === false ? 'off' : (S.tenant.order_mode || 'whatsapp');
+    if (wa && mode !== 'off') {
+      const b = el('button', 'cbtn cbtnGlass');
+      b.innerHTML = ICO.wa + '<span>اطلب واتساب</span>';
+      b.onclick = function () { window.open('https://wa.me/' + wa, '_blank'); };
+      btns.appendChild(b);
+    }
+    const tel = (S.tenant.phone || '').replace(/\s/g, '');
+    if (tel) {
+      const b = el('button', 'cbtn cbtnGlass');
+      b.innerHTML = ICO.phone + '<span>كلّمنا</span>';
+      b.onclick = function () { location.href = 'tel:' + tel; };
+      btns.appendChild(b);
+    }
+    inner.appendChild(btns);
+
+    const soc = [];
+    if (S.tenant.social_instagram) soc.push(['انستجرام', S.tenant.social_instagram, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>']);
+    if (S.tenant.social_facebook) soc.push(['فيسبوك', S.tenant.social_facebook, '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-2.9h-2.8V9.3c0-.8.2-1.4 1.5-1.4h1.4V5.3c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.1H8v2.9h2.5V21z"/></svg>']);
+    if (S.tenant.social_tiktok) soc.push(['تيك توك', S.tenant.social_tiktok, '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.3 1.9 1.4 3.3 3.3 3.6v2.6c-1.2.1-2.4-.2-3.4-.9v5.9c0 3-2.2 5.3-5.2 5.3A5 5 0 0 1 6.2 14c0-3 2.4-5.2 5.4-5v2.7c-1.5-.2-2.7.8-2.7 2.3 0 1.4 1.1 2.4 2.4 2.4 1.4 0 2.4-1 2.4-2.6V3z"/></svg>']);
+    if (wa) soc.push(['واتساب', 'https://wa.me/' + wa, ICO.wa]);
+    if (soc.length) {
+      const row = el('div', 'coverSoc');
+      soc.forEach(function (x) {
+        const a = el('a');
+        a.href = x[1];
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.setAttribute('aria-label', x[0]);
+        a.innerHTML = x[2];
+        row.appendChild(a);
+      });
+      inner.appendChild(row);
+    }
+    const foot = [S.tenant.address, S.tenant.phone].filter(Boolean).join(' · ');
+    if (foot) inner.appendChild(el('div', 'coverFoot', foot));
+
+    cv.appendChild(inner);
+    document.body.appendChild(cv);
+    document.body.style.overflow = 'hidden';
+  }
+
   /* ---------- render ---------- */
   function matches(i) {
     const q = S.q.trim().toLowerCase();
@@ -1184,6 +1326,8 @@
         const offs = await API.selectPublic('offers', { select: '*', tenant_id: 'eq.' + S.tenant.id, order: 'sort_order.asc' });
         S.offers = Array.isArray(offs) ? offs : [];
       } catch (e) { S.offers = []; }
+      buildBanner();
+      buildCover();
       loadCart();
       renderOffers();
       renderAnn();

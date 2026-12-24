@@ -1445,6 +1445,13 @@
     S.draft = {
       name: S.tenant.name || '',
       langs: Array.isArray(S.tenant.menu_langs) ? S.tenant.menu_langs.slice() : ['ar'],
+      cover_enabled: S.tenant.cover_enabled === true,
+      cover_photo: S.tenant.cover_photo || '',
+      tagline: S.tenant.tagline || '',
+      is_open: S.tenant.is_open !== false,
+      social_instagram: S.tenant.social_instagram || '',
+      social_facebook: S.tenant.social_facebook || '',
+      social_tiktok: S.tenant.social_tiktok || '',
       theme: S.tenant.theme || 'caramel',
       brand_color: S.tenant.brand_color || '',
       ordering_enabled: S.tenant.ordering_enabled !== false,
@@ -1518,7 +1525,68 @@
     langF.appendChild(langHint);
     view.appendChild(langF);
 
-    view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:4px 0 10px';
+    view.appendChild(el('h2', '', 'الغلاف والبانر')).style.cssText = 'font-size:17px;margin:18px 0 10px';
+
+    const cvRow = el('div', 'row');
+    cvRow.appendChild(el('b', '', 'غلاف قبل المنيو'));
+    cvRow.appendChild(switchEl(S.draft.cover_enabled, function (on) { S.draft.cover_enabled = on; }));
+    view.appendChild(cvRow);
+    const cvHint = el('p', '', 'الغلاف شاشة فيها صورة الكافيه ولوجو واسمه وأزرار المنيو/واتساب/التواصل. العميل بيدوس «المنيو» ويدخل. مقفول افتراضيًا.');
+    cvHint.style.cssText = 'color:var(--muted);font-size:11.5px;margin:2px 2px 10px;line-height:1.7';
+    view.appendChild(cvHint);
+
+    const bp = el('div', 'field');
+    bp.appendChild(el('label', '', 'صورة الغلاف / البانر'));
+    const bbox = el('div', 'upload');
+    const pickCover = IMGPICK.mount({
+      host: bbox,
+      tenantId: S.tenant.id,
+      get: function () { return S.draft.cover_photo; },
+      set: function (v) { S.draft.cover_photo = v; },
+      emptyIcon: ICO.cam,
+      camIcon: ICO.cam,
+      label: 'صورة المكان',
+      onError: function (m) { alert(m); }
+    });
+    bp.appendChild(bbox); bp.appendChild(pickCover.wrap);
+    const bpNote = el('p', '', 'لو سيبتها فاضية، بنستخدم أول صورة من أصنافك كبانر.');
+    bpNote.style.cssText = 'color:var(--muted);font-size:11.5px;margin:4px 2px 0';
+    bp.appendChild(bpNote);
+    view.appendChild(bp);
+
+    const tg = el('div', 'field');
+    tg.appendChild(el('label', '', 'جملة قصيرة تحت الاسم'));
+    const tgIn = el('input');
+    tgIn.value = S.draft.tagline;
+    tgIn.placeholder = 'قهوة مختصة · حلويات طازة';
+    tgIn.oninput = function () { S.draft.tagline = tgIn.value; };
+    tg.appendChild(tgIn);
+    view.appendChild(tg);
+
+    const opRow = el('div', 'row');
+    opRow.appendChild(el('b', '', 'الكافيه مفتوح'));
+    opRow.appendChild(switchEl(S.draft.is_open, function (on) { S.draft.is_open = on; }));
+    view.appendChild(opRow);
+    const opHint = el('p', '', 'بيظهر على المنيو «مفتوح» أو «مقفول». لو مقفول، المنيو بيفضل شغال بس البانر بيقول مقفول.');
+    opHint.style.cssText = 'color:var(--muted);font-size:11.5px;margin:2px 2px 12px;line-height:1.7';
+    view.appendChild(opHint);
+
+    const socTitle = el('p', '', 'سوشيال (بيظهر في الغلاف)');
+    socTitle.style.cssText = 'font-weight:700;font-size:13px;margin:6px 2px 6px';
+    view.appendChild(socTitle);
+    [['social_instagram', 'انستجرام', 'https://instagram.com/...'],
+     ['social_facebook', 'فيسبوك', 'https://facebook.com/...'],
+     ['social_tiktok', 'تيك توك', 'https://tiktok.com/@...']].forEach(function (f) {
+      const box = el('div', 'field');
+      box.appendChild(el('label', '', f[1]));
+      const i = el('input');
+      i.dir = 'ltr'; i.value = S.draft[f[0]]; i.placeholder = f[2];
+      i.oninput = function () { S.draft[f[0]] = i.value; };
+      box.appendChild(i);
+      view.appendChild(box);
+    });
+
+    view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:18px 0 10px';
 
     const grid = el('div', 'themes');
     THEME.list.forEach(function (t) {
@@ -1678,6 +1746,13 @@
       const patch = {
         name: (S.draft.name || '').trim() || S.tenant.name,
         menu_langs: (S.draft.langs && S.draft.langs.length) ? S.draft.langs : ['ar'],
+        cover_enabled: !!S.draft.cover_enabled,
+        cover_photo: S.draft.cover_photo || null,
+        tagline: (S.draft.tagline || '').trim() || null,
+        is_open: S.draft.is_open !== false,
+        social_instagram: (S.draft.social_instagram || '').trim() || null,
+        social_facebook: (S.draft.social_facebook || '').trim() || null,
+        social_tiktok: (S.draft.social_tiktok || '').trim() || null,
         theme: S.draft.theme,
         brand_color: S.draft.brand_color || null,
         ordering_enabled: !!S.draft.ordering_enabled,
@@ -1692,10 +1767,11 @@
           await API.update('tenants', { id: 'eq.' + S.tenant.id }, patch);
         } catch (e1) {
           const m = (e1 && e1.message) || '';
-          if (/menu_langs/i.test(m)) {
+          if (/menu_langs|cover_|tagline|is_open|social_/i.test(m)) {
             const p2 = Object.assign({}, patch);
-            delete p2.menu_langs;
+            ['menu_langs', 'cover_enabled', 'cover_photo', 'tagline', 'is_open', 'social_instagram', 'social_facebook', 'social_tiktok'].forEach(function (k) { delete p2[k]; });
             await API.update('tenants', { id: 'eq.' + S.tenant.id }, p2);
+            alert('اتحفظ. الغلاف والبانر محتاجين ملف db/12_menu_cover.sql يتشغّل الأول عشان يشتغلوا.');
           } else { throw e1; }
         }
         Object.assign(S.tenant, patch);

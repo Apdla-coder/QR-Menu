@@ -332,3 +332,55 @@ body{
 .mlang{height:34px;min-width:38px;border-radius:11px;background:var(--card);border:1px solid rgba(0,0,0,.06);
   color:var(--primary);font:inherit;font-size:12px;font-weight:800;flex:0 0 auto}
 .mlang.hide{display:none}
+
+/* ===== banner header (photo) ===== */
+.mhdr.banner{position:relative;min-height:214px;padding:0;overflow:hidden;
+  background:linear-gradient(180deg,rgba(15,8,12,.45),rgba(15,8,12,.82)),var(--banner) center/cover no-repeat}
+.mhdr.banner .mtop{position:relative;z-index:3;align-items:flex-start;padding:12px 14px 0}
+.mhdr.banner .mbrand{display:none}
+.mhdr.banner .atitle{display:none}
+.mhdr.banner .mtoolbtn,.mhdr.banner .mshare,.mhdr.banner .mlang,.mhdr.banner .mcalltop{
+  background:rgba(255,255,255,.94);color:#2B1A2E;border:0;width:40px;height:40px;border-radius:50%;
+  box-shadow:0 6px 16px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center}
+.mhdr.banner .mtoolbtn svg,.mhdr.banner .mshare svg,.mhdr.banner .mcalltop svg{width:18px;height:18px}
+.mhdr.banner .mlang{width:auto;min-width:40px;padding:0 10px;border-radius:20px;font-size:12px;font-weight:800}
+.mhdr.banner .mtop{gap:8px;justify-content:flex-end}
+.openpill{position:absolute;left:14px;bottom:12px;z-index:3;display:flex;align-items:center;gap:6px;
+  background:rgba(18,120,74,.92);color:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;
+  box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.openpill i{width:7px;height:7px;border-radius:99px;background:#7CFFB2;display:block}
+.openpill.closed{background:rgba(150,30,30,.92)}
+.openpill.closed i{background:#FFB4AE}
+.bmeta{position:absolute;right:14px;bottom:12px;z-index:3;display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.94);border-radius:16px;padding:7px 10px;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.bmetaTxt{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.bmetaLbl{font-size:9.5px;font-weight:700;color:#8A7C8C;letter-spacing:.4px}
+.bmetaName{font-size:14px;font-weight:700;color:#2B1A2E;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bmetaLogo{width:34px;height:34px;border-radius:10px;overflow:hidden;background:#F1E7D8;display:flex;align-items:center;justify-content:center;font-weight:800;color:#452449}
+.bmetaLogo img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ===== cover screen ===== */
+.cover{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,rgba(20,10,14,.62),rgba(20,10,14,.2) 30%,rgba(20,10,14,.55) 62%,rgba(18,8,12,.95)),var(--photo) center/cover no-repeat;
+  transition:opacity .35s ease,transform .35s ease}
+.cover.off{opacity:0;transform:scale(1.02);pointer-events:none}
+.coverIn{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:64px 26px 28px;color:#fff}
+.coverLogo{width:100px;height:100px;border-radius:50%;background:#fff;padding:5px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 14px 34px rgba(0,0,0,.38);overflow:hidden}
+.coverLogo img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.coverLogo span{font-size:38px;font-weight:800;color:#452449}
+.coverName{font-size:32px;font-weight:700;letter-spacing:-.4px;margin-top:16px;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.coverTag{font-size:13.5px;color:rgba(255,255,255,.85);margin-top:8px;line-height:1.7;max-width:300px}
+.coverHr{width:44px;height:3px;border-radius:9px;background:#E8B44A;margin:14px auto 0}
+.coverBtns{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:10px}
+.cbtn{display:flex;align-items:center;justify-content:center;gap:9px;height:56px;border-radius:17px;
+  font:inherit;font-size:15.5px;font-weight:700;border:1px solid transparent;cursor:pointer}
+.cbtn svg{width:19px;height:19px}
+.cbtnMain{background:#F3E3C8;color:#3A2016;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.cbtnGlass{background:rgba(255,255,255,.13);color:#fff;border-color:rgba(255,255,255,.28);backdrop-filter:blur(10px)}
+.coverSoc{display:flex;gap:11px;margin-top:18px;justify-content:center}
+.coverSoc a{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;color:#fff}
+.coverSoc svg{width:17px;height:17px}
+.coverFoot{font-size:10.5px;color:rgba(255,255,255,.5);margin-top:12px}
