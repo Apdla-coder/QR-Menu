@@ -8,8 +8,23 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/style.css?v=11">
 <link rel="stylesheet" href="assets/super.css?v=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#452449">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taply">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="stylesheet" href="assets/pwa.css?v=1">
 </head>
-<body>
+<body class="has-tabs-bottom">
+<div id="splash" aria-hidden="true">
+  <div class="sp-logo"><img src="assets/icons/icon-192.png" alt=""></div>
+  <div class="sp-name">Taply<i>.</i></div>
+  <div class="sp-bar"><u></u></div>
+</div>
+
 
 <section id="auth" class="auth hide">
   <div class="card">
@@ -69,12 +84,13 @@
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-in" id="sheetIn"></div></div>
 
-<script src="assets/config.js?v=17"></script>
+<script src="assets/config.js?v=18"></script>
 <script src="assets/api.js?v=6"></script>
 <script src="assets/theme.js?v=6"></script>
 <script src="assets/qrcode.js?v=6"></script>
 <script src="assets/qr.js?v=3"></script>
 <script src="assets/imgpick.js?v=2"></script>
 <script src="assets/super.js?v=11"></script>
+<script src="assets/pwa.js?v=1"></script>
 </body>
 </html>

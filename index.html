@@ -13,8 +13,23 @@
 <link rel="stylesheet" href="assets/fonts/plex.css?v=5">
 <link rel="stylesheet" href="assets/style.css?v=11">
 <link rel="stylesheet" href="assets/landing.css?v=3">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#452449">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taply">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="stylesheet" href="assets/pwa.css?v=1">
 </head>
 <body class="lp-body">
+<div id="splash" aria-hidden="true">
+  <div class="sp-logo"><img src="assets/icons/icon-192.png" alt=""></div>
+  <div class="sp-name">Taply<i>.</i></div>
+  <div class="sp-bar"><u></u></div>
+</div>
+
 
 <header class="lp-nav">
   <div class="lp-nav-in">
@@ -25,6 +40,10 @@
       <a href="#themes">السمات</a>
     </nav>
     <div class="lp-nav-cta">
+      <button class="install-btn hide" data-install>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>
+        ثبّت التطبيق
+      </button>
       <a class="lp-btn lp-btn-ghost lp-btn-sm" href="login.html">دخول</a>
       <a class="lp-btn lp-btn-solid lp-btn-sm" href="login.html?mode=signup">ابدأ مجانًا</a>
     </div>
@@ -234,5 +253,6 @@
     } else { load(); }
   })();
 </script>
+<script src="assets/pwa.js?v=1"></script>
 </body>
 </html>

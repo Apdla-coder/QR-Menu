@@ -7,8 +7,23 @@
 <title>لوحة التحكم</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/style.css?v=13">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#452449">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taply">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="stylesheet" href="assets/pwa.css?v=1">
 </head>
-<body>
+<body class="has-tabs-bottom">
+<div id="splash" aria-hidden="true">
+  <div class="sp-logo"><img src="assets/icons/icon-192.png" alt=""></div>
+  <div class="sp-name">Taply<i>.</i></div>
+  <div class="sp-bar"><u></u></div>
+</div>
+
 
 <section id="auth" class="auth hide">
   <div class="card">
@@ -41,6 +56,10 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button class="ibtn hide" data-install aria-label="ثبّت التطبيق" title="ثبّت التطبيق" style="width:auto;padding:0 12px;border-radius:999px;font-size:12px;font-weight:800;gap:6px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>
+          ثبّت
+        </button>
         <button class="ibtn" id="openMenu" aria-label="افتح المنيو">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
         </button>
@@ -54,13 +73,13 @@
   </div>
   <div class="wrap">
     <div class="tabs seven" id="tabs">
-      <button data-v="items" class="on">الأصناف</button>
-      <button data-v="cats">الأقسام</button>
-      <button data-v="offers">العروض</button>
-      <button data-v="tables">الترابيزات</button>
-      <button data-v="orders">الطلبات</button>
-      <button data-v="reports">التقارير</button>
-      <button data-v="settings">الإعدادات</button>
+      <button data-v="items" class="on"><i>▦</i>الأصناف</button>
+      <button data-v="cats"><i>≡</i>الأقسام</button>
+      <button data-v="offers"><i>٪</i>العروض</button>
+      <button data-v="tables"><i>⊞</i>الترابيزات</button>
+      <button data-v="orders"><i>↧</i>الطلبات</button>
+      <button data-v="reports"><i>◔</i>التقارير</button>
+      <button data-v="settings"><i>⚙</i>الإعدادات</button>
     </div>
     <div id="view"></div>
   </div>
@@ -81,12 +100,13 @@
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div class="sheet-in" id="sheetIn"></div></div>
 
-<script src="assets/config.js?v=17"></script>
+<script src="assets/config.js?v=18"></script>
 <script src="assets/api.js?v=6"></script>
 <script src="assets/theme.js?v=6"></script>
 <script src="assets/imgpick.js?v=2"></script>
 <script src="assets/qrcode.js?v=6"></script>
 <script src="assets/qr.js?v=3"></script>
 <script src="assets/admin.js?v=23"></script>
+<script src="assets/pwa.js?v=1"></script>
 </body>
 </html>

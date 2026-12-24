@@ -133,17 +133,20 @@
 
   /* ---------- tabs ---------- */
   const TABS = [
-    { id: 'overview', label: 'نظرة عامة', ico: ICO.chart },
-    { id: 'cafes', label: 'المطاعم', ico: ICO.store },
-    { id: 'orders', label: 'الأوردرات', ico: ICO.cart },
-    { id: 'codes', label: 'الأكواد', ico: ICO.tag },
-    { id: 'settings', label: 'الإعدادات', ico: ICO.gear }
+    { id: 'overview', label: 'نظرة عامة', ico: ICO.chart, glyph: '◔' },
+    { id: 'cafes', label: 'المطاعم', ico: ICO.store, glyph: '⌂' },
+    { id: 'orders', label: 'الأوردرات', ico: ICO.cart, glyph: '↧' },
+    { id: 'codes', label: 'الأكواد', ico: ICO.tag, glyph: '٪' },
+    { id: 'settings', label: 'الإعدادات', ico: ICO.gear, glyph: '⚙' }
   ];
   function renderTabs() {
     const bar = $('tabs');
     bar.innerHTML = '';
     TABS.forEach(function (t) {
-      const b = el('button', S.tab === t.id ? 'on' : '', t.label);
+      const b = el('button', S.tab === t.id ? 'on' : '');
+      const ic = el('i', '', t.glyph || '');
+      b.appendChild(ic);
+      b.appendChild(document.createTextNode(t.label));
       b.onclick = function () { S.tab = t.id; renderTabs(); renderTab(); };
       bar.appendChild(b);
     });

@@ -1,0 +1,24 @@
+{
+  "name": "Taply — منيو الكافيه",
+  "short_name": "Taply",
+  "description": "منيو إلكتروني بكيو ار لكل ترابيزة: العميل بيمسح، المنيو بيفتح، والطلب بيوصلك.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "id": "taply",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#FBF6EC",
+  "theme_color": "#452449",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "منيو الكافيه", "short_name": "المنيو", "url": "./menu.html" },
+    { "name": "لوحة الكافيه", "short_name": "لوحتي", "url": "./admin.html" }
+  ]
+}
