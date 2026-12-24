@@ -484,7 +484,7 @@
             });
             saveLastOrder(lines);
             S.offer = null;
-            if (r && r.number) { setTrack(r.number); showTrackPill(); }
+            if (r && r.number) { setTrack(r.number, r.track_token); showTrackPill(); }
             S.cart = {}; saveCart(); renderBar();
             orderDone(r);
           } catch (e) {
@@ -587,8 +587,10 @@
       return v;
     } catch (e) { return null; }
   }
-  function setTrack(number) {
-    try { localStorage.setItem(trackKey(), JSON.stringify({ number: number, at: new Date().toISOString() })); } catch (e) { }
+  function setTrack(number, token) {
+    try {
+      localStorage.setItem(trackKey(), JSON.stringify({ number: number, token: token || null, at: new Date().toISOString() }));
+    } catch (e) { }
   }
   function clearTrack() {
     try { localStorage.removeItem(trackKey()); } catch (e) { }
@@ -667,7 +669,9 @@
         if (!pick) { send.textContent = 'اختار النجوم الأول'; return; }
         send.disabled = true;
         try {
-          await API.rpcPublic('rate_order', { p_slug: slug, p_number: t.number, p_stars: pick, p_note: note.value || null });
+          const args = { p_slug: slug, p_number: t.number, p_stars: pick, p_note: note.value || null };
+          if (t.token) args.p_token = t.token;
+          await API.rpcPublic('rate_order', args);
           try { localStorage.setItem('tably_rated_' + t.number, '1'); } catch (e) { }
           paintRating();
         } catch (e) {
@@ -681,7 +685,9 @@
 
     const load = async function () {
       try {
-        const r = await API.rpcPublic('order_status', { p_slug: slug, p_number: t.number });
+        const args = { p_slug: slug, p_number: t.number };
+        if (t.token) args.p_token = t.token;
+        const r = await API.rpcPublic('order_status', args);
         if (!r || !r.status) throw new Error('no');
         paint(r.status);
         if (r.status === 'done') { paintRating(); if (S.trackTimer) { clearInterval(S.trackTimer); S.trackTimer = null; } }

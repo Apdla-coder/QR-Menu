@@ -1,6 +1,82 @@
 -- Tably: حزمة منيو العميل — عروض بتخصم على السلة، لغتين، حساسية وسعرات، معرض صور للصنف
 -- شغّله مرة واحدة في Supabase SQL Editor. آمن لو اتشغّل أكتر من مرة.
 
+-- 0) أمان متابعة الطلب: توكن لكل طلب بدل ما حد يخمّن الأرقام
+alter table public.orders add column if not exists track_token text;
+update public.orders set track_token = replace(gen_random_uuid()::text, '-', '') where track_token is null;
+alter table public.orders alter column track_token set default replace(gen_random_uuid()::text, '-', '');
+create index if not exists orders_track_token_idx on public.orders (track_token);
+
+-- المسار القديم (سلَج + رقم) بيتشال خلاص
+drop function if exists public.order_status(text, int);
+drop function if exists public.rate_order(text, int, int, text);
+
+create or replace function public.order_status(p_slug text, p_number int, p_token text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+           'number', o.number,
+           'status', o.status,
+           'total', o.total,
+           'discount', o.discount,
+           'table', o.table_code,
+           'created_at', o.created_at,
+           'updated_at', o.updated_at
+         )
+  from public.orders o
+  join public.tenants t on t.id = o.tenant_id
+  where t.slug = lower(trim(coalesce(p_slug, '')))
+    and o.number = p_number
+    and coalesce(p_token, '') <> ''
+    and o.track_token = p_token
+  limit 1
+$$;
+
+grant execute on function public.order_status(text, int, text) to anon, authenticated;
+
+create or replace function public.rate_order(p_slug text, p_number int, p_token text, p_stars int, p_note text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  t public.tenants;
+  o public.orders;
+begin
+  if p_stars is null or p_stars < 1 or p_stars > 5 then
+    raise exception 'stars must be 1..5';
+  end if;
+  if coalesce(p_token, '') = '' then
+    raise exception 'token required';
+  end if;
+
+  select * into t from public.tenants
+   where slug = lower(trim(coalesce(p_slug, ''))) limit 1;
+  if t.id is null then raise exception 'menu not available'; end if;
+
+  select * into o from public.orders
+   where tenant_id = t.id and number = p_number and track_token = p_token limit 1;
+  if o.id is null then raise exception 'order not found';
+  end if;
+
+  if o.status <> 'done' then
+    raise exception 'order not delivered yet';
+  end if;
+
+  insert into public.order_ratings (tenant_id, order_id, stars, note)
+  values (t.id, o.id, p_stars, nullif(trim(coalesce(p_note, '')), ''))
+  on conflict (order_id) do nothing;
+
+  return jsonb_build_object('ok', true, 'stars', p_stars);
+end $$;
+
+grant execute on function public.rate_order(text, int, text, int, text) to anon, authenticated;
+
 -- 1) العروض: كود خصم + نسبة + أصناف محددة + حد أدنى
 alter table public.offers add column if not exists code text;
 alter table public.offers add column if not exists discount_percent numeric(5,2);
@@ -55,8 +131,9 @@ begin
   end if;
   if jsonb_array_length(p_items) > 60 then raise exception 'too many items'; end if;
 
-  insert into public.orders (tenant_id, table_code, note)
-  values (t.id, nullif(trim(coalesce(p_table, '')), ''), nullif(trim(coalesce(p_note, '')), ''))
+  insert into public.orders (tenant_id, table_code, note, track_token)
+  values (t.id, nullif(trim(coalesce(p_table, '')), ''), nullif(trim(coalesce(p_note, '')), ''),
+          replace(gen_random_uuid()::text, '-', ''))
   returning * into o;
 
   for it in select * from jsonb_to_recordset(p_items) as x(id uuid, qty numeric, opts jsonb) loop
@@ -138,7 +215,8 @@ begin
   return jsonb_build_object(
     'id', o.id, 'number', o.number, 'total', o.total,
     'subtotal', sub, 'discount', disc, 'offer', o.offer_title,
-    'table', o.table_code, 'created_at', o.created_at
+    'table', o.table_code, 'created_at', o.created_at,
+    'track_token', o.track_token
   );
 end $$;
 
@@ -151,4 +229,6 @@ select
   (select count(*) from information_schema.columns where table_name = 'items' and column_name = 'gallery') as items_gallery,
   (select count(*) from information_schema.columns where table_name = 'offers' and column_name = 'discount_percent') as offers_discount,
   (select count(*) from information_schema.columns where table_name = 'orders' and column_name = 'discount') as orders_discount,
-  (select count(*) from information_schema.routines where routine_name = 'place_order') as place_order_fn;
+  (select count(*) from information_schema.routines where routine_name = 'place_order') as place_order_fn,
+  (select count(*) from information_schema.columns where table_name = 'orders' and column_name = 'track_token') as orders_track_token,
+  (select count(*) from information_schema.routines where routine_name = 'order_status' and specific_name like '%text, integer, text%') as order_status_with_token;
