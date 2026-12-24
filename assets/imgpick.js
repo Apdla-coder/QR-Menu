@@ -45,12 +45,37 @@
       if (o.onPick) o.onPick(url);
     }
 
+    /* صوّر الموبايل بتيجي ٤–٨ ميجا، والمنيو لازم يفتح بسرعة: بنصغّرها قبل الرفع */
+    function shrink(f) {
+      return new Promise(function (resolve) {
+        var needs = f.size > 350 * 1024;
+        if (!needs || !window.createImageBitmap || !window.HTMLCanvasElement) return resolve(f);
+        createImageBitmap(f).then(function (bmp) {
+          var max = 1400;
+          var scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+          var w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          var ctx = cv.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(bmp, 0, 0, w, h);
+          var type = /png$/i.test(f.type || '') ? 'image/png' : 'image/jpeg';
+          cv.toBlob(function (blob) {
+            if (!blob || blob.size >= f.size) return resolve(f);
+            var name = String(f.name || 'photo').replace(/\.[a-z0-9]+$/i, '') + (type === 'image/png' ? '.png' : '.jpg');
+            try { resolve(new File([blob], name, { type: type })); }
+            catch (e) { resolve(blob); }
+          }, type, 0.86);
+        }).catch(function () { resolve(f); });
+      });
+    }
+
     function upload(f) {
       if (!f) return;
       if (String(f.type || '').indexOf('image/') !== 0) { fail('الملف ده مش صورة.'); return; }
       if (!o.tenantId) { fail('ارفع الصورة بعد ما تحفظ الكافيه.'); return; }
       host.classList.add('busy');
-      API.upload(f, o.tenantId).then(function (url) {
+      shrink(f).then(function (small) { return API.upload(small, o.tenantId); }).then(function (url) {
         host.classList.remove('busy');
         apply(url);
       }).catch(function (e) {
