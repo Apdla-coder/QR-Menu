@@ -7,6 +7,31 @@ update public.orders set track_token = replace(gen_random_uuid()::text, '-', '')
 alter table public.orders alter column track_token set default replace(gen_random_uuid()::text, '-', '');
 create index if not exists orders_track_token_idx on public.orders (track_token);
 
+-- 1) العروض: كود خصم + نسبة + أصناف محددة + حد أدنى
+alter table public.offers add column if not exists code text;
+alter table public.offers add column if not exists discount_percent numeric(5,2);
+alter table public.offers add column if not exists applies_to jsonb not null default '[]'::jsonb;
+alter table public.offers add column if not exists min_total numeric(10,2) not null default 0;
+alter table public.offers add column if not exists title_en text;
+
+alter table public.orders add column if not exists discount numeric(10,2) not null default 0;
+alter table public.orders add column if not exists offer_title text;
+
+create index if not exists offers_code_idx on public.offers (tenant_id, lower(code));
+
+-- 2) لغتين
+alter table public.items add column if not exists name_en text;
+alter table public.items add column if not exists description_en text;
+alter table public.categories add column if not exists name_en text;
+alter table public.tenants add column if not exists menu_langs text[] not null default array['ar']::text[];
+
+-- 3) حساسية وسعرات
+alter table public.items add column if not exists allergens text[] not null default array[]::text[];
+alter table public.items add column if not exists calories int;
+
+-- 4) معرض صور للصنف (لينكات صور زيادة)
+alter table public.items add column if not exists gallery jsonb not null default '[]'::jsonb;
+
 -- المسار القديم (سلَج + رقم) بيتشال خلاص
 drop function if exists public.order_status(text, int);
 drop function if exists public.rate_order(text, int, int, text);
@@ -76,31 +101,6 @@ begin
 end $$;
 
 grant execute on function public.rate_order(text, int, text, int, text) to anon, authenticated;
-
--- 1) العروض: كود خصم + نسبة + أصناف محددة + حد أدنى
-alter table public.offers add column if not exists code text;
-alter table public.offers add column if not exists discount_percent numeric(5,2);
-alter table public.offers add column if not exists applies_to jsonb not null default '[]'::jsonb;
-alter table public.offers add column if not exists min_total numeric(10,2) not null default 0;
-alter table public.offers add column if not exists title_en text;
-
-alter table public.orders add column if not exists discount numeric(10,2) not null default 0;
-alter table public.orders add column if not exists offer_title text;
-
-create index if not exists offers_code_idx on public.offers (tenant_id, lower(code));
-
--- 2) لغتين
-alter table public.items add column if not exists name_en text;
-alter table public.items add column if not exists description_en text;
-alter table public.categories add column if not exists name_en text;
-alter table public.tenants add column if not exists menu_langs text[] not null default array['ar']::text[];
-
--- 3) حساسية وسعرات
-alter table public.items add column if not exists allergens text[] not null default array[]::text[];
-alter table public.items add column if not exists calories int;
-
--- 4) معرض صور للصنف (لينكات صور زيادة)
-alter table public.items add column if not exists gallery jsonb not null default '[]'::jsonb;
 
 -- 5) place_order: بيحسب الخصم من الداتابيز مش من المتصفح
 drop function if exists public.place_order(text, text, jsonb, text);
