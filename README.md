@@ -1,4 +1,4 @@
-# Tably
+# Taply
 
 منيو إلكتروني بكيو ار، منصة واحدة لكذا كافيه.
 
@@ -111,4 +111,4 @@ update public.profiles
 
 ## English
 
-Tably — multi-tenant QR menu platform: one static site, many cafés. Sign-in page routes each account to its dashboard (super admin or café owner); the customer menu needs no account and opens straight from a table QR. Static HTML/CSS/JS, Supabase for data, auth and image storage. See `db/setup.sql` for schema, RLS policies and functions. Demo café slug: `demo`.
+Taply — multi-tenant QR menu platform: one static site, many cafés. Sign-in page routes each account to its dashboard (super admin or café owner); the customer menu needs no account and opens straight from a table QR. Static HTML/CSS/JS, Supabase for data, auth and image storage. See `db/setup.sql` for schema, RLS policies and functions. Demo café slug: `demo`.
