@@ -216,11 +216,24 @@
       const p = el('p', '', 'السلة فاضية. اختار حاجة من المنيو الأول.');
       p.style.cssText = 'color:var(--muted);font-size:13.5px;padding:12px 0 18px;text-align:center';
       wrap.appendChild(p);
-      const back = el('button', 'btn accent');
-      back.style.cssText = 'width:100%';
-      back.textContent = 'تمام، رجّعني للمنيو';
-      back.onclick = closeSheet;
-      wrap.appendChild(back);
+      if (lastOrder() && S.tenant.ordering_enabled !== false) {
+        const again = el('button', 'btn accent');
+        again.style.cssText = 'width:100%';
+        again.textContent = 'اطلب تاني زي المرة اللي فاتت';
+        again.onclick = reorder;
+        wrap.appendChild(again);
+        const back2 = el('button', 'btn');
+        back2.style.cssText = 'width:100%;margin-top:8px;background:var(--sand);color:var(--primary);font-weight:800';
+        back2.textContent = 'تمام، رجّعني للمنيو';
+        back2.onclick = closeSheet;
+        wrap.appendChild(back2);
+      } else {
+        const back = el('button', 'btn accent');
+        back.style.cssText = 'width:100%';
+        back.textContent = 'تمام، رجّعني للمنيو';
+        back.onclick = closeSheet;
+        wrap.appendChild(back);
+      }
     }
     lines.forEach(function (i) {
       const r = el('div', 'row');
@@ -257,6 +270,8 @@
       tot.appendChild(b);
       wrap.appendChild(tot);
 
+      upsellBlock(wrap, lines);
+
       const f = el('div', 'field');
       f.appendChild(el('label', '', 'ملاحظة على الطلب (اختياري)'));
       const ta = el('textarea'); ta.id = 'cartNote'; ta.placeholder = 'مثلاً: سكر زيادة، من غير ثلج...';
@@ -282,6 +297,7 @@
             const r = await API.rpcPublic('place_order', {
               p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null
             });
+            saveLastOrder(lines);
             S.cart = {}; saveCart(); renderBar();
             orderDone(r);
           } catch (e) {
@@ -329,6 +345,94 @@
     const note = (($('cartNote') && $('cartNote').value) || '').trim();
     if (note) msg += '\nملاحظة: ' + note;
     window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(msg), '_blank');
+  }
+
+  /* ---------- مشاركة + اطلب تاني ---------- */
+  function menuUrl() {
+    const u = new URL('menu.html', location.href);
+    u.search = '?c=' + encodeURIComponent(slug);
+    return u.toString();
+  }
+  function shareMenu() {
+    const url = menuUrl();
+    const text = 'منيو ' + S.tenant.name + ' على تابلّي';
+    if (navigator.share) {
+      navigator.share({ title: S.tenant.name, text: text, url: url }).catch(function () { });
+      return;
+    }
+    const wa = (S.tenant.whatsapp || '').replace(/[^\d]/g, '');
+    const target = wa ? 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url)
+                      : 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url);
+    window.open(target, '_blank');
+  }
+  function lastOrderKey() { return 'tably_last_' + (S.tenant ? S.tenant.id : 'x'); }
+  function saveLastOrder(lines) {
+    try {
+      const data = lines.map(function (i) { return { id: i.id, qty: S.cart[i.id] }; });
+      localStorage.setItem(lastOrderKey(), JSON.stringify(data));
+    } catch (e) { }
+  }
+  function lastOrder() {
+    try {
+      const v = JSON.parse(localStorage.getItem(lastOrderKey()) || 'null');
+      return Array.isArray(v) && v.length ? v : null;
+    } catch (e) { return null; }
+  }
+  function reorder() {
+    const last = lastOrder();
+    if (!last) return;
+    const ids = {};
+    S.items.forEach(function (i) { ids[i.id] = i; });
+    let n = 0;
+    last.forEach(function (x) { if (ids[x.id] && x.qty > 0) { S.cart[x.id] = x.qty; n++; } });
+    if (!n) { closeSheet(); return; }
+    saveCart(); renderBar(); openCart();
+  }
+
+  /* ---------- اقتراحات مع الطلب ---------- */
+  function upsellItems(limit) {
+    const inCart = {};
+    Object.keys(S.cart).forEach(function (k) { inCart[k] = 1; });
+    const cats = {};
+    S.items.forEach(function (i) { if (S.cart[i.id]) cats[i.category_id] = 1; });
+    const pool = S.items.filter(function (i) {
+      return i.available !== false && !inCart[i.id] && Number(i.price) > 0;
+    });
+    const near = pool.filter(function (i) { return cats[i.category_id]; });
+    const rest = pool.filter(function (i) { return !cats[i.category_id]; })
+      .sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); });
+    return near.concat(rest).slice(0, limit || 3);
+  }
+  function upsellBlock(wrap, lines) {
+    const picks = upsellItems(3);
+    if (!picks.length) return;
+    const sec = el('div', 'upsec');
+    sec.appendChild(el('h3', '', 'أضف مع طلبك'));
+    const list = el('div', 'uplist');
+    picks.forEach(function (i) {
+      const c = el('div', 'upcard');
+      if (i.image_url) {
+        const im = el('img'); im.src = i.image_url; im.alt = i.name; im.loading = 'lazy';
+        c.appendChild(im);
+      } else {
+        const ph = el('div', 'uph');
+        c.appendChild(ph);
+      }
+      c.appendChild(el('b', '', i.name));
+      const row = el('div', 'upr');
+      row.appendChild(el('span', '', money(i.price)));
+      const b = el('button', '', '+');
+      b.setAttribute('aria-label', 'أضف ' + i.name);
+      b.onclick = function () {
+        S.cart[i.id] = (Number(S.cart[i.id]) || 0) + (isKg(i) ? 0.5 : 1);
+        saveCart(); renderBar(); openCart();
+      };
+      row.appendChild(b);
+      c.appendChild(row);
+      list.appendChild(c);
+    });
+    sec.appendChild(list);
+    wrap.appendChild(sec);
   }
 
   /* ---------- order confirmation ---------- */
@@ -756,6 +860,8 @@
       $('q').addEventListener('input', function (e) {
         S.q = e.target.value; S.active = 'all'; renderChips(); renderFeatured(); renderList();
       });
+      const shareBtn = $('shareTop');
+      if (shareBtn) shareBtn.onclick = shareMenu;
       if (tableCode) $('sub').textContent = (String(S.tenant.address || '').trim() ? String(S.tenant.address).trim() + ' · ' : '') + tableName();
     } catch (e) {
       console.error(e);
