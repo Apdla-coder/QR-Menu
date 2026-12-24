@@ -254,6 +254,17 @@
 
     const tools = el('div');
     tools.style.cssText = 'display:flex;gap:8px;margin:0 0 12px';
+    const ex = el('button', 'btn sm', 'تصدير CSV');
+    ex.style.cssText = 'flex:1;background:#fff;border:1.5px solid var(--sand);color:var(--primary);font-weight:800';
+    ex.onclick = function () {
+      const rows = (Array.isArray(S.orders) ? S.orders : []).filter(function (o) {
+        if (S.oFilter === 'all') return true;
+        if (S.oFilter === 'open') return OPEN[o.status];
+        return o.status === S.oFilter;
+      });
+      if (!rows.length) { alert('مفيش طلبات تتصدّر في الفلتر ده.'); return; }
+      exportOrders(rows, S.oFilter);
+    };
     tools.appendChild(ex);
     view.appendChild(tools);
 
@@ -1432,6 +1443,8 @@
     const view = $('view');
     view.innerHTML = '';
     S.draft = {
+      name: S.tenant.name || '',
+      langs: Array.isArray(S.tenant.menu_langs) ? S.tenant.menu_langs.slice() : ['ar'],
       theme: S.tenant.theme || 'caramel',
       brand_color: S.tenant.brand_color || '',
       ordering_enabled: S.tenant.ordering_enabled !== false,
@@ -1473,6 +1486,37 @@
       hint.style.cssText = 'color:var(--muted);font-size:12.5px;margin:8px 2px 0;line-height:1.8';
       view.appendChild(hint);
     }
+
+    view.appendChild(el('h2', '', 'بيانات الكافيه')).style.cssText = 'font-size:17px;margin:4px 0 10px';
+    const nf = el('div', 'field');
+    nf.appendChild(el('label', '', 'اسم الكافيه'));
+    const nIn = el('input');
+    nIn.value = S.draft.name;
+    nIn.placeholder = 'كافيه سمايل';
+    nIn.oninput = function () { S.draft.name = nIn.value; };
+    nf.appendChild(nIn);
+    view.appendChild(nf);
+
+    const langF = el('div', 'field');
+    langF.appendChild(el('label', '', 'لغات المنيو'));
+    const langRow = el('div', 'seg');
+    [['ar', 'عربي'], ['en', 'إنجليزي']].forEach(function (l) {
+      const on = S.draft.langs.indexOf(l[0]) > -1;
+      const b = el('button', on ? 'on' : '', l[1]);
+      b.onclick = function () {
+        const i = S.draft.langs.indexOf(l[0]);
+        if (i > -1) {
+          if (S.draft.langs.length === 1) { alert('المنيو لازم يفضل بلغة واحدة على الأقل.'); return; }
+          S.draft.langs.splice(i, 1); b.classList.remove('on');
+        } else { S.draft.langs.push(l[0]); b.classList.add('on'); }
+      };
+      langRow.appendChild(b);
+    });
+    langF.appendChild(langRow);
+    const langHint = el('p', '', 'لو ضفت إنجليزي، العميل بيلاقي زرار EN في المنيو ويبدّل. الأسامي الإنجليزية بتتكتب من خانة الصنف (الاسم الإنجليزي).');
+    langHint.style.cssText = 'color:var(--muted);font-size:11.5px;margin:6px 2px 0;line-height:1.7';
+    langF.appendChild(langHint);
+    view.appendChild(langF);
 
     view.appendChild(el('h2', '', 'شكل المنيو')).style.cssText = 'font-size:17px;margin:4px 0 10px';
 
@@ -1632,6 +1676,8 @@
     save.onclick = async function () {
       save.disabled = true;
       const patch = {
+        name: (S.draft.name || '').trim() || S.tenant.name,
+        menu_langs: (S.draft.langs && S.draft.langs.length) ? S.draft.langs : ['ar'],
         theme: S.draft.theme,
         brand_color: S.draft.brand_color || null,
         ordering_enabled: !!S.draft.ordering_enabled,
@@ -1642,7 +1688,16 @@
         logo_url: S.draft.logo_url || null
       };
       try {
-        await API.update('tenants', { id: 'eq.' + S.tenant.id }, patch);
+        try {
+          await API.update('tenants', { id: 'eq.' + S.tenant.id }, patch);
+        } catch (e1) {
+          const m = (e1 && e1.message) || '';
+          if (/menu_langs/i.test(m)) {
+            const p2 = Object.assign({}, patch);
+            delete p2.menu_langs;
+            await API.update('tenants', { id: 'eq.' + S.tenant.id }, p2);
+          } else { throw e1; }
+        }
         Object.assign(S.tenant, patch);
         THEME.apply(S.tenant.theme, S.tenant.brand_color);
         alert('اتحفظ.');

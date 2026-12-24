@@ -5,7 +5,8 @@
   const slug = (params.get('c') || '').trim();
   const tableCode = (params.get('t') || '').trim();
 
-  const S = { tenant: null, cats: [], items: [], offers: [], active: 'all', q: '', cart: {}, lock: 0 };
+  const S = { tenant: null, cats: [], items: [], offers: [], active: 'all', q: '', cart: {}, lock: 0, lang: 'ar' };
+  try { if (localStorage.getItem('tably_lang') === 'en') S.lang = 'en'; } catch (e) { }
   let lastCount = -1;
   let retried = false;
 
@@ -25,7 +26,19 @@
     if (text !== undefined && text !== null) n.textContent = text;
     return n;
   }
-  const money = function (v) { return (Math.round(Number(v) * 100) / 100) + ' ج.م'; };
+  const money = function (v) { return (Math.round(Number(v) * 100) / 100) + (S.lang === 'en' ? ' EGP' : ' ج.م'); };
+  /* لغتين: النصوص الأساسية في المنيو. أي حاجة ليها ترجمة في الداتابيز بتاخد الترجمة، والباقي بيرجع عربي */
+  const T = function (ar, en) { return S.lang === 'en' ? en : ar; };
+  function nm(obj) {
+    if (!obj) return '';
+    if (S.lang === 'en' && obj.name_en) return obj.name_en;
+    return obj.name || '';
+  }
+  function ds(obj) {
+    if (!obj) return '';
+    if (S.lang === 'en' && obj.description_en) return obj.description_en;
+    return obj.description || '';
+  }
   function isKg(i) { return !!(i && i.unit === 'kg'); }
   function kgText(q) { return (Math.round(Number(q) * 1000) / 1000) + ' كجم'; }
   function lineQty(i, q) { return isKg(i) ? kgText(q) : String(Math.round(Number(q) || 0)); }
@@ -101,7 +114,7 @@
   /* ---------- item sheet ---------- */
   function openItem(item) {
     const wrap = el('div', '');
-    wrap.appendChild(sheetHead(item.name));
+    wrap.appendChild(sheetHead(nm(item)));
     if (item.image_url) {
       const h = el('div', 'hero-img');
       const im = el('img'); im.src = item.image_url; im.alt = item.name;
@@ -117,8 +130,8 @@
     pr.appendChild(el('b', 'price', priceText(item)));
     pr.appendChild(el('span', '', item.category_name || ''));
     wrap.appendChild(pr);
-    if (item.description) {
-      const d = el('p', '', item.description);
+    if (ds(item)) {
+      const d = el('p', '', ds(item));
       d.style.cssText = 'color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 10px';
       wrap.appendChild(d);
     }
@@ -348,7 +361,7 @@
   /* ---------- cart sheet ---------- */
   function openCart() {
     const wrap = el('div', '');
-    wrap.appendChild(sheetHead('السلة'));
+    wrap.appendChild(sheetHead(T('السلة', 'Cart')));
     const lines = S.items.filter(function (i) { return S.cart[i.id]; });
     if (!lines.length) {
       const p = el('p', '', 'السلة فاضية. اختار حاجة من المنيو الأول.');
@@ -376,7 +389,7 @@
     lines.forEach(function (i) {
       const r = el('div', 'row');
       const left = el('div', '');
-      const t = el('b', '', i.name); t.style.fontSize = '14px';
+      const t = el('b', '', nm(i)); t.style.fontSize = '14px';
       left.appendChild(t);
       const ot = optText(i.id);
       if (ot) {
@@ -808,7 +821,7 @@
     const body = el('div', 'mbody');
     const txt = el('div', 'mtxt');
     txt.appendChild(el('h3', '', item.name));
-    if (item.description) txt.appendChild(el('p', 'mdesc', item.description));
+    if (ds(item)) txt.appendChild(el('p', 'mdesc', ds(item)));
     body.appendChild(txt);
 
     if (item.available !== false) {
@@ -902,8 +915,8 @@
       b.onclick = function () { goCat(id); };
       box.appendChild(b);
     };
-    mk('all', 'الكل');
-    S.cats.forEach(function (c) { mk(c.id, c.name); });
+    mk('all', T('الكل', 'All'));
+    S.cats.forEach(function (c) { mk(c.id, nm(c)); });
   }
 
   function sectionList() {
@@ -928,7 +941,7 @@
       s.id = 'cat-' + (sec.cat ? sec.cat.id : 'x');
       s.dataset.cat = sec.cat ? sec.cat.id : 'x';
       const head = el('div', 'mcatHead');
-      head.appendChild(el('h2', '', sec.cat ? sec.cat.name : 'أصناف تانية'));
+      head.appendChild(el('h2', '', sec.cat ? nm(sec.cat) : T('أصناف تانية', 'More')));
       head.appendChild(el('span', 'mcatN', sec.items.length + ' صنف'));
       s.appendChild(head);
       const gg = el('div', 'grid');
@@ -1061,9 +1074,9 @@
     const cnt = el('span', 'cnt');
     if (n) cnt.textContent = String(n); else cnt.innerHTML = ICO.cart;
     const tot = el('div', 'tot');
-    tot.appendChild(el('b', '', n ? money(cartTotal()) : 'السلة فاضية'));
+    tot.appendChild(el('b', '', n ? money(cartTotal()) : T('السلة فاضية', 'Cart is empty')));
     tot.appendChild(el('span', '', n ? (n === 1 ? 'صنف واحد' : n + ' صنف') : 'اختار من المنيو'));
-    const go = el('span', 'go', n ? 'اعرض السلة' : 'السلة');
+    const go = el('span', 'go', n ? T('اعرض السلة', 'View cart') : T('السلة', 'Cart'));
     c.appendChild(cnt); c.appendChild(tot); c.appendChild(go);
     c.onclick = openCart;
     bar.appendChild(c);
@@ -1178,9 +1191,27 @@
       renderFeatured();
       renderList();
       renderBar();
+      const qIn = $('q');
+      if (qIn && S.lang === 'en') qIn.placeholder = 'Search the menu...';
+      const lt = $('listTitle');
+      if (lt && S.lang === 'en') lt.textContent = 'All items';
       $('q').addEventListener('input', function (e) {
         S.q = e.target.value; S.active = 'all'; renderChips(); renderFeatured(); renderList();
       });
+      /* لغة المنيو */
+      const langs = Array.isArray(S.tenant.menu_langs) ? S.tenant.menu_langs : ['ar'];
+      const langBtn = $('langBtn');
+      if (langBtn && langs.indexOf('en') > -1) {
+        langBtn.classList.remove('hide');
+        langBtn.textContent = S.lang === 'en' ? 'ع' : 'EN';
+        document.documentElement.lang = S.lang === 'en' ? 'en' : 'ar';
+        langBtn.onclick = function () {
+          S.lang = S.lang === 'en' ? 'ar' : 'en';
+          try { localStorage.setItem('tably_lang', S.lang); } catch (e) { }
+          location.reload();
+        };
+      }
+
       showTrackPill();
       const shareBtn = $('shareTop');
       if (shareBtn) shareBtn.onclick = shareMenu;
