@@ -290,3 +290,24 @@ body{
 .optchip{background:var(--bg);border:1.5px solid rgba(0,0,0,.07);border-radius:12px;padding:8px 12px;
   font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
 .optchip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* order tracking pill + sheet */
+.trackpill{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:45;
+  background:var(--primary);color:#fff;border:0;border-radius:99px;padding:10px 18px;font:inherit;
+  font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 10px 26px rgba(0,0,0,.22)}
+.trackpill i{font-style:normal;opacity:.8;transform:rotate(90deg)}
+.tsteps{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px}
+.tstep{display:flex;align-items:center;gap:10px;padding:9px 0;opacity:.45}
+.tstep.on{opacity:1}
+.tstep .tdot{width:16px;height:16px;border-radius:99px;border:2px solid var(--sand);background:#fff;flex:0 0 auto}
+.tstep.on .tdot{background:var(--primary);border-color:var(--primary)}
+.tstep.now .tdot{box-shadow:0 0 0 4px rgba(0,0,0,.06)}
+.tstep b{font-size:14px;font-weight:600}
+.trate{border-top:1px solid var(--sand);margin-top:14px;padding-top:12px}
+.trate h4{font-size:14px;margin:0 0 8px}
+.tstars{display:flex;gap:6px;margin-bottom:8px}
+.tstar{background:none;border:0;font-size:26px;line-height:1;color:#D8CDBD;cursor:pointer;padding:0 2px}
+.tstar.on{color:#F0B429}
+.trate input{width:100%;background:var(--bg);border:1.5px solid var(--sand);border-radius:12px;padding:10px 12px;
+  font:inherit;font-size:13px;outline:0}
+.tthanks{text-align:center;color:var(--muted);font-size:13px;margin:14px 0 4px}

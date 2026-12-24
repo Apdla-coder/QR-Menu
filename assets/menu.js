@@ -381,6 +381,7 @@
               p_slug: slug, p_table: tableCode || null, p_items: payload, p_note: getNote() || null
             });
             saveLastOrder(lines);
+            if (r && r.number) { setTrack(r.number); showTrackPill(); }
             S.cart = {}; saveCart(); renderBar();
             orderDone(r);
           } catch (e) {
@@ -470,6 +471,125 @@
     last.forEach(function (x) { if (ids[x.id] && x.qty > 0) { S.cart[x.id] = x.qty; n++; } });
     if (!n) { closeSheet(); return; }
     saveCart(); renderBar(); openCart();
+  }
+
+  /* ---------- متابعة الطلب ---------- */
+  const STEPS = [['new', 'وصل للكافيه'], ['preparing', 'بيتحضّر'], ['ready', 'جاهز'], ['done', 'اتسلّم']];
+  function trackKey() { return 'tably_track_' + (S.tenant ? S.tenant.id : 'x'); }
+  function getTrack() {
+    try {
+      const v = JSON.parse(localStorage.getItem(trackKey()) || 'null');
+      if (!v || !v.number) return null;
+      if (Date.now() - new Date(v.at || 0).getTime() > 8 * 3600 * 1000) return null;
+      return v;
+    } catch (e) { return null; }
+  }
+  function setTrack(number) {
+    try { localStorage.setItem(trackKey(), JSON.stringify({ number: number, at: new Date().toISOString() })); } catch (e) { }
+  }
+  function clearTrack() {
+    try { localStorage.removeItem(trackKey()); } catch (e) { }
+    const b = $('trackPill');
+    if (b) b.remove();
+  }
+  function showTrackPill() {
+    const t = getTrack();
+    const bar = document.querySelector('.bar');
+    if (!t || !bar) return;
+    let pill = $('trackPill');
+    if (!pill) {
+      pill = el('button', 'trackpill');
+      pill.id = 'trackPill';
+      pill.onclick = openTracking;
+      bar.parentNode.insertBefore(pill, bar);
+    }
+    pill.innerHTML = '';
+    pill.appendChild(el('span', '', 'تابع طلبك #' + t.number));
+    pill.appendChild(el('i', '', '‹'));
+  }
+  async function openTracking() {
+    const t = getTrack();
+    if (!t) return;
+    const wrap = el('div');
+    wrap.appendChild(sheetHead('طلب #' + t.number));
+    const stepsBox = el('div', 'tsteps');
+    wrap.appendChild(stepsBox);
+    const msg = el('p', '');
+    msg.style.cssText = 'color:var(--muted);font-size:12.5px;text-align:center;margin:6px 0 0;line-height:1.8';
+    wrap.appendChild(msg);
+    const rateBox = el('div', '');
+    wrap.appendChild(rateBox);
+
+    const paint = function (st) {
+      stepsBox.innerHTML = '';
+      let idx = STEPS.map(function (x) { return x[0]; }).indexOf(st);
+      if (st === 'canceled') idx = -1;
+      STEPS.forEach(function (x, i) {
+        const row = el('div', 'tstep' + (idx >= i ? ' on' : '') + (i === idx ? ' now' : ''));
+        const dot = el('i', 'tdot');
+        row.appendChild(dot);
+        row.appendChild(el('b', '', x[1]));
+        stepsBox.appendChild(row);
+      });
+      msg.textContent = st === 'canceled' ? 'الطلب اتلغى. كلم الكافيه لو محتاج تعرف أكتر.' :
+        st === 'done' ? 'بالهنا والشفا. نورتنا.' :
+        st === 'ready' ? 'طلبك جاهز — الكافيه هجيبهولك.' : 'الكافيه شاف طلبك وهيبعتلك التحديث هنا.';
+    };
+
+    const paintRating = function () {
+      rateBox.innerHTML = '';
+      let rated = null;
+      try { rated = localStorage.getItem('tably_rated_' + t.number); } catch (e) { }
+      if (rated) { rateBox.appendChild(el('p', 'tthanks', 'شكراً على تقييمك 🌟')); return; }
+      const box = el('div', 'trate');
+      box.appendChild(el('h4', '', 'قيّم طلبك'));
+      const stars = el('div', 'tstars');
+      let pick = 0;
+      for (let i = 1; i <= 5; i++) {
+        const b = el('button', 'tstar', '★');
+        b.onclick = function () {
+          pick = i;
+          Array.prototype.forEach.call(stars.children, function (x, k) { x.classList.toggle('on', k < i); });
+        };
+        stars.appendChild(b);
+      }
+      box.appendChild(stars);
+      const note = el('input');
+      note.placeholder = 'حابب تقول حاجة؟ (اختياري)';
+      box.appendChild(note);
+      const send = el('button', 'btn accent');
+      send.style.cssText = 'width:100%;margin-top:8px';
+      send.textContent = 'ابعت التقييم';
+      send.onclick = async function () {
+        if (!pick) { send.textContent = 'اختار النجوم الأول'; return; }
+        send.disabled = true;
+        try {
+          await API.rpcPublic('rate_order', { p_slug: slug, p_number: t.number, p_stars: pick, p_note: note.value || null });
+          try { localStorage.setItem('tably_rated_' + t.number, '1'); } catch (e) { }
+          paintRating();
+        } catch (e) {
+          send.disabled = false;
+          send.textContent = 'مش قادر أبعت التقييم دلوقتي';
+        }
+      };
+      box.appendChild(send);
+      rateBox.appendChild(box);
+    };
+
+    const load = async function () {
+      try {
+        const r = await API.rpcPublic('order_status', { p_slug: slug, p_number: t.number });
+        if (!r || !r.status) throw new Error('no');
+        paint(r.status);
+        if (r.status === 'done') { paintRating(); if (S.trackTimer) { clearInterval(S.trackTimer); S.trackTimer = null; } }
+        else if (!S.trackTimer) S.trackTimer = setInterval(load, 15000);
+      } catch (e) {
+        paint('new');
+        msg.textContent = 'مش قادر أجيب حالة الطلب دلوقتي. جرّب تفتح الشاشة تاني بعد شوية.';
+      }
+    };
+    openSheet(wrap);
+    await load();
   }
 
   /* ---------- اقتراحات مع الطلب ---------- */
@@ -952,6 +1072,7 @@
       $('q').addEventListener('input', function (e) {
         S.q = e.target.value; S.active = 'all'; renderChips(); renderFeatured(); renderList();
       });
+      showTrackPill();
       const shareBtn = $('shareTop');
       if (shareBtn) shareBtn.onclick = shareMenu;
       if (tableCode) $('sub').textContent = (String(S.tenant.address || '').trim() ? String(S.tenant.address).trim() + ' · ' : '') + tableName();
