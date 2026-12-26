@@ -111,6 +111,19 @@
     return t.menu_live === false ? { k: 'bad', text: 'متوقف · المنيو واقف' } : { k: 'warn', text: 'متوقف · المنيو شغّال' };
   }
   function subPill(t) { const i = subInfo(t); return el('span', 'pill ' + i.k, i.text); }
+  let toastTimer = null;
+  function toast(msg) {
+    let t = document.getElementById('saToast');
+    if (!t) {
+      t = el('div', 'sa-toast');
+      t.id = 'saToast';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 3200);
+  }
   function authMsg(text, kind) {
     $('authMsg').innerHTML = '';
     if (text) $('authMsg').appendChild(el('div', 'msg ' + (kind || 'err'), text));
@@ -658,22 +671,42 @@
       ' · المنيو للزوار: ' + (t.menu_live === false ? 'واقف' : 'شغّال'));
     sec.appendChild(dates);
     const grid = el('div', 'sa-grid2');
-    const act = function (label, fn) {
+    const act = function (label, fn, doneMsg) {
       const b = el('button', 'btn sm', label);
       b.style.cssText = 'background:var(--sand);color:var(--primary);font-weight:800';
       b.onclick = async function () {
         b.disabled = true;
-        try { await fn(); closeSheet(); await load(); }
-        catch (e) { alert(humanErr(e)); b.disabled = false; }
+        b.textContent = '...';
+        try {
+          await fn();
+          await load();
+          const fresh = tenantById(t.id) || t;
+          if (doneMsg) toast(doneMsg(fresh));
+          cafeSheet(fresh);
+        } catch (e) {
+          b.disabled = false;
+          b.textContent = label;
+          const m = (e && e.message) || '';
+          if (/not allowed/i.test(m)) alert('قاعدة البيانات شايفة حسابك مش سوبر أدمن، فمش مسموح بتغيير الاشتراك. اتأكد إن role في profiles = super.');
+          else if (/permission denied|does not exist|404/i.test(m)) alert('الدالة مش موجودة أو مش متاحة: ' + m);
+          else alert(humanErr(e));
+        }
       };
       return b;
     };
-    grid.appendChild(act('فعّل شهر', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 1 }); }));
-    grid.appendChild(act('فعّل ٣ شهور', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 3 }); }));
-    grid.appendChild(act('فعّل سنة', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 12 }); }));
-    grid.appendChild(act('تجربة +٧ أيام', function () { return API.rpc('admin_extend_trial', { p_tenant: t.id, p_days: 7 }); }));
-    grid.appendChild(act('تجربة +٣٠ يوم', function () { return API.rpc('admin_extend_trial', { p_tenant: t.id, p_days: 30 }); }));
-    grid.appendChild(act('وقّف الاشتراك', function () { return API.rpc('admin_set_sub_status', { p_tenant: t.id, p_status: 'canceled' }); }));
+    const fmt = function (iso) { return arDate(iso) || '—'; };
+    grid.appendChild(act('فعّل شهر', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 1 }); },
+      function (x) { return 'اتفعّل شهر · مدفوع لحد ' + fmt(x.paid_until); }));
+    grid.appendChild(act('فعّل ٣ شهور', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 3 }); },
+      function (x) { return 'اتفعّل ٣ شهور · مدفوع لحد ' + fmt(x.paid_until); }));
+    grid.appendChild(act('فعّل سنة', function () { return API.rpc('admin_set_plan', { p_tenant: t.id, p_months: 12 }); },
+      function (x) { return 'اتفعّل سنة · مدفوع لحد ' + fmt(x.paid_until); }));
+    grid.appendChild(act('تجربة +٧ أيام', function () { return API.rpc('admin_extend_trial', { p_tenant: t.id, p_days: 7 }); },
+      function (x) { return 'التجربة بقت لحد ' + fmt(x.trial_ends_at); }));
+    grid.appendChild(act('تجربة +٣٠ يوم', function () { return API.rpc('admin_extend_trial', { p_tenant: t.id, p_days: 30 }); },
+      function (x) { return 'التجربة بقت لحد ' + fmt(x.trial_ends_at); }));
+    grid.appendChild(act('وقّف الاشتراك', function () { return API.rpc('admin_set_sub_status', { p_tenant: t.id, p_status: 'canceled' }); },
+      function () { return 'الاشتراك اتوقف'; }));
     sec.appendChild(grid);
 
     /* حد الأصناف: رقم أو «بلا حد» */

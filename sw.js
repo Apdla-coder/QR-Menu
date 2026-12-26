@@ -1,5 +1,5 @@
 /* Taply service worker: shell من الكاش، والبيانات دايماً من الشبكة */
-const V = 'taply-v1';
+const V = 'taply-v2';
 const SHELL = [
   './',
   './index.html',
@@ -44,8 +44,11 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+function isCode(url) {
+  return /\.(css|js)$/i.test(url.pathname);
+}
 function isStatic(url) {
-  return /\.(css|js|png|jpg|jpeg|webp|svg|woff2?|ttf|ico)$/i.test(url.pathname) ||
+  return /\.(png|jpg|jpeg|webp|svg|woff2?|ttf|ico)$/i.test(url.pathname) ||
     /\/assets\/fonts\//.test(url.pathname);
 }
 
@@ -67,6 +70,20 @@ self.addEventListener('fetch', function (e) {
           return hit || caches.match('./index.html') || caches.match('./menu.html');
         });
       })
+    );
+    return;
+  }
+
+  /* الكود (js/css) دايماً من الشبكة الأول: مفيش نسخة قديمة عالقة على الموبايل */
+  if (isCode(url)) {
+    e.respondWith(
+      fetch(req).then(function (res) {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(V).then(function (c) { c.put(req, copy); }).catch(function () { });
+        }
+        return res;
+      }).catch(function () { return caches.match(req); })
     );
     return;
   }

@@ -97,3 +97,9 @@
 .sa-cap-unlim{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--sand);
   border-radius:12px;padding:9px 12px;font:700 12.5px system-ui,-apple-system,sans-serif;color:var(--primary);white-space:nowrap}
 .sa-cap-unlim input{width:16px;height:16px;accent-color:var(--primary)}
+
+.sa-toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(96px + env(safe-area-inset-bottom));
+  z-index:120;background:#2B1A2E;color:#fff;font:700 12.5px/1.6 system-ui,-apple-system,sans-serif;
+  padding:11px 16px;border-radius:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);max-width:88vw;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.sa-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
