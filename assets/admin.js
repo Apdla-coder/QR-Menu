@@ -41,7 +41,17 @@
     if (isNaN(d.getTime()) || d.getFullYear() > 2500) return '';
     return d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
   }
-  function itemCap() { return (S.sub && S.sub.max_items) || PLAN.maxItems; }
+  function itemCap() {
+    /* max_items = null معناها «بلا حد» (صاحب المنصة شال السقف للكافيه ده) */
+    if (S.sub && Object.prototype.hasOwnProperty.call(S.sub, 'max_items')) {
+      if (S.sub.max_items == null) return Infinity;
+      const n = Number(S.sub.max_items);
+      return n > 0 ? n : Infinity;
+    }
+    return PLAN.maxItems;
+  }
+  function capIsLimited() { return isFinite(itemCap()); }
+  function capText() { return capIsLimited() ? (itemCap() + ' صنف') : 'بلا حد'; }
 
   function openSheet(node) {
     $('sheetIn').innerHTML = '';
@@ -714,7 +724,7 @@
     }
     const bar = el('div', 'subbar ' + tone);
     bar.appendChild(el('span', '', text));
-    bar.appendChild(el('span', 'subuse', (s.items_used || 0) + '/' + itemCap() + ' صنف'));
+    bar.appendChild(el('span', 'subuse', (s.items_used || 0) + ' صنف · ' + (capIsLimited() ? 'من ' + itemCap() : 'بلا حد')));
     bar.onclick = function () { switchTab('settings'); };
     host.appendChild(bar);
   }
@@ -894,7 +904,7 @@
 
   function itemForm(item) {
     const isNew = !item;
-    if (isNew && S.items.length >= itemCap()) {
+    if (isNew && capIsLimited() && S.items.length >= itemCap()) {
       notify('وصلت لحد خطتك: ' + itemCap() + ' صنف. عشان تزوّد أصناف أكتر، فعّل خطة أكبر مع صاحب المنصة.');
       return;
     }
@@ -1481,7 +1491,7 @@
        ['الحالة', stateText],
        ['نهاية التجربة', arDate(s.trial_ends_at) || '—'],
        ['مدفوع لحد', arDate(s.paid_until) || '—'],
-       ['الأصناف', (s.items_used || 0) + ' من ' + itemCap()],
+       ['الأصناف', capIsLimited() ? ((s.items_used || 0) + ' من ' + itemCap()) : ((s.items_used || 0) + ' · بلا حد')],
        ['الفروع', (s.branches || 1) + ' من ' + ((s.max_branches) || PLAN.maxBranches)],
        ['المنيو', menuText]].forEach(function (r) {
         const row = el('div', 'prow');
@@ -2301,7 +2311,7 @@
     var rows = [];
 
     function takeList() {
-      var room = Math.max(0, itemCap() - S.items.length);
+      var room = capIsLimited() ? Math.max(0, itemCap() - S.items.length) : 9999;
       return rows.filter(function (r) { return r.ok; }).slice(0, room);
     }
 
@@ -2311,7 +2321,7 @@
       imgStage.innerHTML = '';
       var ok = rows.filter(function (r) { return r.ok; });
       var bad = rows.length - ok.length;
-      var room = Math.max(0, itemCap() - S.items.length);
+      var room = capIsLimited() ? Math.max(0, itemCap() - S.items.length) : 9999;
       var take = Math.min(ok.length, room);
       var head = el('div', 'imp-count', ok.length + ' صنف جاهز' +
         (bad ? ' · ' + bad + ' سطر مش مفهوم' : '') +
@@ -2388,7 +2398,7 @@
   }
 
   async function runImport(rows, sheet, goBtn, ta, preview) {
-    var room = Math.max(0, itemCap() - S.items.length);
+    var room = capIsLimited() ? Math.max(0, itemCap() - S.items.length) : 9999;
     var todo = rows.filter(function (r) { return r.ok; }).slice(0, room);
     if (!todo.length) return;
     var withImages = todo.filter(function (r) { return r.idx > -1 && r.cands && r.cands[r.idx]; }).length;

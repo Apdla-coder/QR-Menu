@@ -430,7 +430,8 @@
       const info = el('div', 'info');
       info.appendChild(el('b', '', t.name));
       const meta = el('div', 'tline');
-      meta.appendChild(el('span', '', (t.orders || 0) + ' أوردر · ' + (t.items || 0) + ' صنف'));
+      meta.appendChild(el('span', '', (t.orders || 0) + ' أوردر · ' + (t.items || 0) + ' صنف' +
+        (t.max_items == null ? ' · بلا حد' : ' / ' + t.max_items)));
       meta.appendChild(subPill(t));
       info.appendChild(meta);
       const sub = el('div', 'tline');
@@ -674,6 +675,47 @@
     grid.appendChild(act('تجربة +٣٠ يوم', function () { return API.rpc('admin_extend_trial', { p_tenant: t.id, p_days: 30 }); }));
     grid.appendChild(act('وقّف الاشتراك', function () { return API.rpc('admin_set_sub_status', { p_tenant: t.id, p_status: 'canceled' }); }));
     sec.appendChild(grid);
+
+    /* حد الأصناف: رقم أو «بلا حد» */
+    const capBox = el('div', 'sa-cap');
+    capBox.appendChild(el('b', '', 'حد الأصناف'));
+    const capNow = el('p', 'sa-note', 'دلوقتي: ' + (t.max_items == null ? 'بلا حد' : (t.max_items + ' صنف')));
+    capBox.appendChild(capNow);
+    const capRow = el('div', 'sa-cap-row');
+    const capIn = el('input');
+    capIn.type = 'number'; capIn.min = '1'; capIn.max = '9999';
+    capIn.value = t.max_items == null ? 30 : t.max_items;
+    capIn.style.cssText = 'flex:1;background:#fff;border:1.5px solid var(--sand);border-radius:12px;padding:10px 12px;text-align:center';
+    const unlimWrap = el('label', 'sa-cap-unlim');
+    const unlim = el('input');
+    unlim.type = 'checkbox';
+    unlim.checked = t.max_items == null;
+    capIn.disabled = unlim.checked;
+    unlim.onchange = function () { capIn.disabled = unlim.checked; };
+    unlimWrap.appendChild(unlim);
+    unlimWrap.appendChild(el('span', '', 'بلا حد'));
+    capRow.appendChild(capIn); capRow.appendChild(unlimWrap);
+    capBox.appendChild(capRow);
+    const capSave = el('button', 'btn sm', 'احفظ حد الأصناف');
+    capSave.style.cssText = 'width:100%;margin-top:8px;background:var(--accent);color:#2B1A2E;font-weight:800';
+    capSave.onclick = async function () {
+      capSave.disabled = true;
+      const val = unlim.checked ? null : Math.max(1, Number(capIn.value) || 0);
+      try {
+        await API.rpc('admin_set_item_cap', { p_tenant: t.id, p_items: val });
+        t.max_items = val;
+        capNow.textContent = 'دلوقتي: ' + (val == null ? 'بلا حد' : (val + ' صنف'));
+        const idx = S.tenants.findIndex(function (x) { return x.id === t.id; });
+        if (idx > -1) S.tenants[idx].max_items = val;
+      } catch (e) {
+        alert(/function|does not exist|404/i.test((e && e.message) || '')
+          ? 'محتاج تشغّل ملف SQL بتاع حد الأصناف الأول (admin_set_item_cap).'
+          : humanErr(e));
+      }
+      capSave.disabled = false;
+    };
+    capBox.appendChild(capSave);
+    sec.appendChild(capBox);
     return sec;
   }
 
@@ -835,7 +877,16 @@
     qb.style.cssText = 'background:var(--sand);color:var(--primary);font-weight:800';
     qb.onclick = function () { closeSheet(); showQR(t); };
     toolsRow.appendChild(qb);
-    const ab = el('button', 'btn sm', 'أصناف وأقسام الكافيه');
+    const ordBtn = el('button', 'btn sm', 'أوردرات الكافيه');
+    ordBtn.style.cssText = 'background:var(--sand);color:var(--primary);font-weight:800';
+    ordBtn.onclick = function () {
+      closeSheet();
+      S.oFilter.tenant = t.id; S.oFilter.status = '';
+      S.tab = 'orders'; renderTabs(); renderTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    toolsRow.appendChild(ordBtn);
+    const ab = el('button', 'btn sm', 'لوحة الكافيه (أصنافه وأقسامه)');
     ab.style.cssText = 'background:var(--sand);color:var(--primary);font-weight:800';
     ab.onclick = function () { window.open('admin.html?t=' + t.id, '_blank'); };
     toolsRow.appendChild(ab);

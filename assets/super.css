@@ -90,3 +90,10 @@
   .sa-quick{grid-template-columns:repeat(3,1fr)}
   .sa-mini-grid{grid-template-columns:repeat(3,1fr)}
 }
+
+.sa-cap{margin-top:14px;padding-top:12px;border-top:1px solid var(--sand)}
+.sa-cap > b{font-size:13px;color:var(--primary);display:block;margin-bottom:4px}
+.sa-cap-row{display:flex;gap:8px;align-items:center;margin-top:6px}
+.sa-cap-unlim{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--sand);
+  border-radius:12px;padding:9px 12px;font:700 12.5px system-ui,-apple-system,sans-serif;color:var(--primary);white-space:nowrap}
+.sa-cap-unlim input{width:16px;height:16px;accent-color:var(--primary)}
