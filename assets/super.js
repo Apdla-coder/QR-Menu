@@ -666,10 +666,18 @@
     const line = el('p', '', info.text);
     line.style.cssText = 'font-size:12.5px;margin:0 0 4px;font-weight:700';
     sec.appendChild(line);
-    const dates = el('p', 'sa-note', 'نهاية التجربة: ' + (arDate(t.trial_ends_at) || '—') +
-      ' · مدفوع لحد: ' + (arDate(t.paid_until) || '—') +
+    const dates = el('p', 'sa-note',
+      (t.sub_status === 'trial' ? ('نهاية التجربة: ' + (arDate(t.trial_ends_at) || '—') + ' · ') : '') +
+      'مدفوع لحد: ' + (arDate(t.paid_until) || '—') +
       ' · المنيو للزوار: ' + (t.menu_live === false ? 'واقف' : 'شغّال'));
     sec.appendChild(dates);
+    const farAhead = t.paid_until && (new Date(t.paid_until).getTime() - Date.now()) > 365 * 86400000;
+    if (farAhead) {
+      const w = el('p', 'sa-note');
+      w.style.cssText = 'color:#8A3B00;font-weight:700';
+      w.textContent = 'التاريخ بعيد أكتر من سنة — كل ضغطة على الأزرار بتزوّد عليه. تقدر تحدده بالظبط من «اضبط نهاية الاشتراك» تحت.';
+      sec.appendChild(w);
+    }
     const grid = el('div', 'sa-grid2');
     const act = function (label, fn, doneMsg) {
       const b = el('button', 'btn sm', label);
@@ -708,6 +716,49 @@
     grid.appendChild(act('وقّف الاشتراك', function () { return API.rpc('admin_set_sub_status', { p_tenant: t.id, p_status: 'canceled' }); },
       function () { return 'الاشتراك اتوقف'; }));
     sec.appendChild(grid);
+
+    /* تحديد نهاية الاشتراك بالظبط */
+    const untilBox = el('div', 'sa-cap');
+    untilBox.appendChild(el('b', '', 'اضبط نهاية الاشتراك'));
+    const untilRow = el('div', 'sa-cap-row');
+    const dIn = el('input');
+    dIn.type = 'date';
+    dIn.style.cssText = 'flex:1;background:#fff;border:1.5px solid var(--sand);border-radius:12px;padding:10px 12px;text-align:center';
+    if (t.paid_until) {
+      const d0 = new Date(t.paid_until);
+      if (!isNaN(d0.getTime())) dIn.value = d0.toISOString().slice(0, 10);
+    }
+    const plus = function (days) {
+      const base = dIn.value ? new Date(dIn.value + 'T12:00:00') : new Date();
+      base.setDate(base.getDate() + days);
+      dIn.value = base.toISOString().slice(0, 10);
+    };
+    const q1 = el('button', 'sa-chipbtn', '+ شهر');
+    q1.onclick = function () { plus(30); };
+    const q2 = el('button', 'sa-chipbtn', '+ سنة');
+    q2.onclick = function () { plus(365); };
+    untilRow.appendChild(dIn); untilRow.appendChild(q1); untilRow.appendChild(q2);
+    untilBox.appendChild(untilRow);
+    const untilSave = el('button', 'btn sm', 'احفظ نهاية الاشتراك');
+    untilSave.style.cssText = 'width:100%;margin-top:8px;background:var(--accent);color:#2B1A2E;font-weight:800';
+    untilSave.onclick = async function () {
+      if (!dIn.value) { alert('اختار التاريخ الأول'); return; }
+      untilSave.disabled = true;
+      try {
+        await API.rpc('admin_set_paid_until', { p_tenant: t.id, p_until: dIn.value + 'T23:59:59' });
+        await load();
+        const fresh = tenantById(t.id) || t;
+        toast('الاشتراك شغّال لحد ' + fmt(fresh.paid_until));
+        cafeSheet(fresh);
+      } catch (e) {
+        const m = (e && e.message) || '';
+        if (/does not exist|404|PGRST202/i.test(m)) alert('محتاج تشغّل دالة admin_set_paid_until الأول (سطرين SQL).');
+        else alert(humanErr(e));
+      }
+      untilSave.disabled = false;
+    };
+    untilBox.appendChild(untilSave);
+    sec.appendChild(untilBox);
 
     /* حد الأصناف: رقم أو «بلا حد» */
     const capBox = el('div', 'sa-cap');
